@@ -56,7 +56,12 @@ a.g small{font-size:14px;color:#7a6a50}
   let ev=null;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;document.getElementById('and').classList.add('on')});
   document.getElementById('inst').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;document.getElementById('and').classList.remove('on')});
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    // nueva versión instalada: recarga el menú una vez para ver los juegos nuevos
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});
+  }
 }
 </script>
 </body>
