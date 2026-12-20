@@ -4,6 +4,7 @@ GAMES=[ # slug, title, subtitle, color
  ('aprender-a-leer','Aprendo a leer','Letras, sílabas y palabras','#F5B700'),
  ('sumas','La rana Tula','Sumas y restas','#3FAE4A'),
  ('tren','El tren de Lucía','Viaja y resuelve','#E8453C'),
+ ('avion-lucia','El avión de Lucía','Pilota con pasajeros y aterriza','#FF5D8F'),
  ('gatitos','Mis gatitos','Cuida a Misi','#F28C28'),
  ('entretenimiento','La isla de los juegos','Burbujas, fruta y monstruos','#2FA7D8'),
  ('aviones','Capitán Emiliano','Simulador de vuelo','#3B5BDB'),
