@@ -1,0 +1,17 @@
+{
+  "name": "Juegos de Lucía",
+  "short_name": "Juegos",
+  "description": "Juegos para aprender a leer, sumar y restar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFC93C",
+  "theme_color": "#FFC93C",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

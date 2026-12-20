@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aprendo a leer</title>
+<meta name="claude:search" content="Juego infantil en español para aprender a leer, con cuatro actividades: letras, sílabas, palabras y frases. Se tocan dibujos y fichas grandes, se oyen las palabras en voz alta y se ganan estrellas y pegatinas para un álbum. Estilo de cuento ilustrado, amarillo soleado, con un búho como guía. Parecido a un juego de lectoescritura o método silábico para infantil y primaria.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffcf3f,#141a3a);--ink:light-dark(#1d2b64,#f4f1e6);
+--card:light-dark(#fff,#262f63);--soft:light-dark(#fff4c7,#1b2350);
+--line:light-dark(#1d2b64,#070b24);--acc:#ff5a5f;--ok:#1aa36f;--sea:#1f9bd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 Andika,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-user-select:none;user-select:none;
+background-image:radial-gradient(circle at 92% 6%,light-dark(#fff3a8,#2a3370) 0 70px,transparent 71px),radial-gradient(ellipse at 8% 100%,light-dark(#ffb52e,#10153a) 0 30%,transparent 30.2%)}
+#app{max-width:1000px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.scr{display:none;flex:1;flex-direction:column;gap:14px}.scr.on{display:flex}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none}
+button:focus-visible,input:focus-visible{outline:4px solid var(--sea);outline-offset:3px}
+.pill{min-height:48px;padding:0 18px;border-radius:999px;background:var(--card);font-weight:700;font-size:18px;box-shadow:0 4px 0 var(--line)}
+.stars{font:800 22px "Baloo 2",sans-serif;background:var(--card);border-radius:999px;padding:0 16px;min-height:48px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 0 var(--line)}
+.stars i{color:#ffb400;font-style:normal;font-size:26px}
+h1,h2{font:800 clamp(38px,7vw,56px)/1.05 "Baloo 2",sans-serif;margin:0;text-align:center}
+h2{font-size:clamp(32px,6vw,46px)}
+.hero{display:flex;align-items:center;justify-content:center;gap:16px;padding-top:6px}
+.hero svg{width:clamp(110px,24vw,170px);height:auto;flex:none;cursor:pointer}
+.bubble{background:var(--card);border-radius:22px;padding:14px 18px;font-size:clamp(19px,3.4vw,26px);font-weight:700;position:relative;box-shadow:0 4px 0 var(--line);max-width:30ch}
+.bubble::before{content:"";position:absolute;left:-13px;top:50%;margin-top:-11px;border-style:solid;border-width:11px 14px 11px 0;border-color:transparent var(--card) transparent transparent}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+@media(min-width:900px){.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode{background:var(--card);border-radius:26px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 7px 0 var(--line);min-height:clamp(150px,26vw,200px);border-bottom:8px solid var(--c)}
+.mode .smp{font:700 clamp(26px,5.4vw,38px)/1.1 Andika,sans-serif;color:var(--c);text-align:center}
+.mode .nm{font:800 clamp(22px,4vw,28px)/1 "Baloo 2",sans-serif}
+.lv{display:flex;gap:6px;align-items:center;font-size:14px}.lv i{width:13px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--c) 25%,transparent)}.lv i.f{background:var(--c)}
+.mode:active,.tile:active,.ptile:active,.pill:active,.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+.note{text-align:center;font-size:15px;opacity:.8;margin:4px 0 0}
+#home .hero{margin-top:auto}#home .note{margin-bottom:auto}
+.say{display:flex;align-items:center;gap:14px}
+.say svg{width:70px;height:76px;flex:none}
+.say .bubble{flex:1;max-width:none;font-size:clamp(18px,3.2vw,24px);padding:12px 16px}
+.hear{width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;flex:none;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
+.hear svg{width:32px;height:32px}
+.prog{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.prog i{width:clamp(14px,3vw,22px);height:clamp(14px,3vw,22px);border-radius:50%;background:var(--card);opacity:.55}
+.prog i.c{opacity:1;box-shadow:0 0 0 3px var(--line)}.prog i.g{background:#ffb400;opacity:1}.prog i.y{background:var(--sea);opacity:1}
+.stage{flex:1;background:var(--soft);border-radius:30px;padding:clamp(14px,3vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,26px);box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--line) 14%,transparent)}
+.pic{font-size:clamp(84px,min(24vw,22vh),170px);line-height:1.1}
+.word{font:700 clamp(44px,10vw,84px)/1.1 Andika,sans-serif;letter-spacing:.04em}
+.gap{display:inline-block;min-width:.7em;border-bottom:6px solid var(--acc);color:var(--acc);text-align:center}
+.read{font:700 clamp(52px,12vw,100px)/1.1 Andika,sans-serif;text-align:center;letter-spacing:.03em}
+.sent{font:700 clamp(30px,6.4vw,56px)/1.3 Andika,sans-serif;text-align:center;max-width:20ch}
+.opts{display:flex;flex-wrap:wrap;gap:clamp(10px,2.2vw,20px);justify-content:center}
+.tile,.slot{min-width:clamp(78px,17vw,120px);height:clamp(78px,17vw,120px);padding:0 14px;border-radius:24px;font:700 clamp(38px,8vw,62px)/1 Andika,sans-serif}
+.tile{background:var(--card);box-shadow:0 6px 0 var(--line)}
+.ptile{width:clamp(96px,25vw,170px);aspect-ratio:1;border-radius:28px;background:var(--card);font-size:clamp(54px,13vw,100px);box-shadow:0 6px 0 var(--line)}
+.ok{background:var(--ok)!important;color:#fff}
+.no{animation:shake .45s}.off{opacity:.3;pointer-events:none}.used{visibility:hidden}
+.slots{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.slot{display:grid;place-items:center;border:4px dashed color-mix(in srgb,var(--ink) 40%,transparent)}
+.slot.full{border:4px solid var(--sea);background:var(--card)}
+.card{background:var(--card);border-radius:30px;padding:clamp(18px,4vw,34px);box-shadow:0 7px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin:auto 0;width:100%}
+.card svg.owl{width:120px;height:130px}
+.bigstars{font-size:clamp(30px,7vw,48px);letter-spacing:2px;color:color-mix(in srgb,var(--ink) 20%,transparent)}.bigstars b{color:#ffb400}
+.sub{font-size:clamp(19px,3.4vw,24px);font-weight:700;margin:0;max-width:30ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.big{min-height:60px;padding:0 26px;border-radius:999px;background:var(--acc);color:#fff;font:800 24px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line)}
+.big.alt{background:var(--sea)}
+.newst{font-size:80px;line-height:1}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}
+.album div{aspect-ratio:1;border-radius:22px;background:var(--card);display:grid;place-items:center;font-size:52px;box-shadow:0 4px 0 var(--line)}
+.album div.lk{font:800 36px "Baloo 2",sans-serif;opacity:.4;box-shadow:none;border:3px dashed color-mix(in srgb,var(--ink) 40%,transparent);background:transparent}
+.set{background:var(--card);border-radius:24px;padding:6px 18px;box-shadow:0 5px 0 var(--line)}
+.set label,.set .ln{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;border-bottom:2px solid color-mix(in srgb,var(--ink) 12%,transparent);font-weight:700;flex-wrap:wrap}
+.set>:last-child{border-bottom:0}
+.set input[type=text]{font:inherit;font-size:18px;padding:8px 12px;border-radius:12px;border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--soft);color:var(--ink);width:12em;max-width:100%;-webkit-user-select:text;user-select:text}
+.set input[type=checkbox]{width:30px;height:30px;accent-color:var(--ok)}
+.seg{display:flex;gap:6px}.seg button{width:46px;height:46px;border-radius:12px;background:var(--soft);font-weight:700;font-size:18px}.seg button.on{background:var(--sea);color:#fff}
+.danger{background:var(--soft);color:var(--acc)}
+.cf{position:fixed;top:-24px;width:12px;height:18px;border-radius:3px;z-index:9;pointer-events:none;animation:fall 1.5s ease-in forwards}
+.hop{animation:hop .45s 2}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes hop{50%{transform:translateY(-16px) rotate(-5deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(560deg)}}
+@media(prefers-reduced-motion:reduce){.no,.hop,.cf{animation:none}.cf{display:none}}
+@media(max-height:560px){.say svg{display:none}.pic{font-size:72px}}
+</style>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="owl" viewBox="0 0 120 130">
+<ellipse cx="60" cy="125" rx="34" ry="5" fill="#000" opacity=".15"/>
+<path d="M30 42 L22 12 L46 30Z M90 42 L98 12 L74 30Z" fill="#6b3f22"/>
+<ellipse cx="60" cy="74" rx="40" ry="50" fill="#9a5d36"/>
+<path d="M60 24a40 50 0 0 1 0 100a50 50 0 0 0 0-100Z" fill="#6b3f22" opacity=".35"/>
+<ellipse cx="60" cy="90" rx="25" ry="30" fill="#f6dcae"/>
+<path d="M50 84q4 4 8 0M62 84q4 4 8 0M54 96q4 4 8 0M46 96q2 3 4 1M66 96q4 4 8 0M58 108q4 4 8 0M50 108q-2 3-4 0" stroke="#d8a86c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M22 72q-10 26 12 44q-6-22-2-44Z" fill="#6b3f22"/><path d="M98 72q10 26-12 44q6-22 2-44Z" fill="#6b3f22"/>
+<circle cx="44" cy="55" r="17" fill="#fff"/><circle cx="76" cy="55" r="17" fill="#fff"/>
+<circle cx="46" cy="57" r="8.5" fill="#1d2b64"/><circle cx="74" cy="57" r="8.5" fill="#1d2b64"/>
+<circle cx="49" cy="54" r="2.8" fill="#fff"/><circle cx="77" cy="54" r="2.8" fill="#fff"/>
+<path d="M53 70h14l-7 12Z" fill="#ff9f1c"/>
+<path d="M48 122l4-7 4 7M64 122l4-7 4 7" stroke="#ff9f1c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+<symbol id="spk" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div id="app">
+<section id="home" class="scr on">
+ <div class="top"><div class="stars"><i>★</i><span id="hStars">0</span></div><span class="grow"></span><button class="pill" id="bAlbum">Mi álbum</button><button class="pill" id="bSet">Ajustes</button></div>
+ <div class="hero"><svg viewBox="0 0 120 130" id="hOwl" role="img" aria-label="Búho"><use href="#owl"/></svg><div class="bubble" id="hello">¡Hola! ¿A qué jugamos hoy?</div></div>
+ <h1>Aprendo a leer</h1>
+ <div class="modes" id="modes"></div>
+ <p class="note">Toca el búho o el altavoz para oír las palabras. Sube el volumen del iPad.</p>
+</section>
+
+<section id="game" class="scr">
+ <div class="top"><button class="pill" id="bBack">‹ Menú</button><div class="prog" id="prog"></div><div class="stars"><i>★</i><span id="gStars">0</span></div></div>
+ <div class="say"><svg viewBox="0 0 120 130" id="gOwl" aria-hidden="true"><use href="#owl"/></svg><div class="bubble" id="msg"></div><button class="hear" id="bHear" aria-label="Escuchar"><svg><use href="#spk"/></svg></button></div>
+ <div class="stage" id="stage"></div>
+</section>
+
+<section id="end" class="scr">
+ <div class="card">
+  <svg class="owl hop" viewBox="0 0 120 130" aria-hidden="true"><use href="#owl"/></svg>
+  <h2 id="eTitle">¡Muy bien!</h2>
+  <div class="bigstars" id="eStars"></div>
+  <p class="sub" id="eSub"></p>
+  <div id="eNew"></div>
+  <div class="row"><button class="big" id="bAgain">Otra vez</button><button class="big alt" id="bMenu">Menú</button></div>
+ </div>
+</section>
+
+<section id="album" class="scr">
+ <div class="top"><button class="pill" id="bAlbBack">‹ Menú</button><span class="grow"></span><div class="stars"><i>★</i><span id="aStars">0</span></div></div>
+ <h2>Mi álbum de pegatinas</h2>
+ <p class="sub" id="aNext" style="margin:0 auto;text-align:center"></p>
+ <div class="album" id="alb"></div>
+</section>
+
+<section id="sets" class="scr">
+ <div class="top"><button class="pill" id="bSetBack">‹ Menú</button></div>
+ <h2>Ajustes</h2>
+ <div class="set">
+  <label for="sName">Nombre <input type="text" id="sName" maxlength="20" autocomplete="off"></label>
+  <label for="sUp">Letras en MAYÚSCULAS <input type="checkbox" id="sUp"></label>
+  <label for="sVoice">Voz que lee en alto <input type="checkbox" id="sVoice"></label>
+  <label for="sSfx">Sonidos de acierto <input type="checkbox" id="sSfx"></label>
+ </div>
+ <div class="set" id="sLv"></div>
+ <p class="note">El nivel sube solo al acertar 7 de 8 a la primera, y baja si cuesta mucho. Aquí puedes cambiarlo a mano.</p>
+ <div class="row"><button class="pill danger" id="bReset">Borrar estrellas y niveles</button></div>
+</section>
+</div>
+
+<script>
+{
+const W=`gato|ga-to|🐱
+casa|ca-sa|🏠
+pato|pa-to|🦆
+oso|o-so|🐻
+uva|u-va|🍇
+mano|ma-no|✋
+vaca|va-ca|🐮
+foca|fo-ca|🦭
+rana|ra-na|🐸
+mono|mo-no|🐵
+dado|da-do|🎲
+luna|lu-na|🌙
+nube|nu-be|☁️
+sopa|so-pa|🍲
+cama|ca-ma|🛏️
+vela|ve-la|🕯️
+loro|lo-ro|🦜
+rosa|ro-sa|🌹
+taza|ta-za|☕
+mapa|ma-pa|🗺️
+kiwi|ki-wi|🥝
+yoyó|yo-yó|🪀
+ojo|o-jo|👁️
+hada|ha-da|🧚
+pera|pe-ra|🍐
+lobo|lo-bo|🐺
+coco|co-co|🥥
+sol|sol|☀️
+pez|pez|🐟
+pan|pan|🍞
+tren|tren|🚂
+flor|flor|🌼
+miel|miel|🍯
+pie|pie|🦶
+perro|pe-rro|🐶
+piña|pi-ña|🍍
+león|le-ón|🦁
+leche|le-che|🥛
+queso|que-so|🧀
+huevo|hue-vo|🥚
+coche|co-che|🚗
+llave|lla-ve|🔑
+gafas|ga-fas|👓
+isla|is-la|🏝️
+imán|i-mán|🧲
+árbol|ár-bol|🌳
+barco|bar-co|⛵
+lápiz|lá-piz|✏️
+ratón|ra-tón|🐭
+búho|bú-ho|🦉
+abeja|a-be-ja|🐝
+tomate|to-ma-te|🍅
+pelota|pe-lo-ta|⚽
+zapato|za-pa-to|👟
+conejo|co-ne-jo|🐰
+jirafa|ji-ra-fa|🦒
+erizo|e-ri-zo|🦔
+patata|pa-ta-ta|🥔
+cereza|ce-re-za|🍒
+camisa|ca-mi-sa|👕
+helado|he-la-do|🍦
+regalo|re-ga-lo|🎁
+globo|glo-bo|🎈
+fresa|fre-sa|🍓
+plátano|plá-ta-no|🍌
+manzana|man-za-na|🍎
+naranja|na-ran-ja|🍊
+estrella|es-tre-lla|⭐
+ardilla|ar-di-lla|🐿️
+caracol|ca-ra-col|🐌
+elefante|e-le-fan-te|🐘
+mariposa|ma-ri-po-sa|🦋
+unicornio|u-ni-cor-nio|🦄
+dinosaurio|di-no-sau-rio|🦕`;
+const F=`Mi perro come.|🐶
+El pato nada.|🦆
+La rana salta.|🐸
+El oso duerme.|🐻
+Hoy hace sol.|☀️
+Llueve mucho.|🌧️
+Vamos en avión.|✈️
+El bebé llora.|👶
+Me gusta la sopa.|🍲
+La abeja hace miel.|🐝
+La flor es roja.|🌹
+Mamá lee un libro.|📖
+Nieva en la montaña.|🏔️
+Mi gato toma leche.|🐱
+{n} tiene un globo.|🎈
+La vaca dice muu.|🐮
+El mono come plátano.|🐵
+El tren va muy rápido.|🚂
+El pez vive en el agua.|🐟
+La jirafa es muy alta.|🦒
+Papá conduce el coche.|🚗
+La luna sale de noche.|🌙
+El caracol va muy despacio.|🐌
+El barco está en el mar.|⛵
+Hay una estrella en el cielo.|⭐
+El conejo come una zanahoria.|🐰`;
+const STK=[...'🦊🐼🐨🐯🦄🐙🦋🐢🐬🦖🐞🦩🐳🦔🐧🦚🐹🐲🦓🦥🐸🐝🦁🐘'];
+const MODES=[
+ {id:'let',name:'Letras',smp:'a e i o u',c:'#ff5a5f',help:'¿Con qué letra empieza?'},
+ {id:'syl',name:'Sílabas',smp:'ma · pa',c:'#1f9bd1',help:'Ordena las sílabas para formar la palabra.'},
+ {id:'wor',name:'Palabras',smp:'gato',c:'#1aa36f',help:'Lee la palabra y toca su dibujo.'},
+ {id:'sen',name:'Frases',smp:'Mi perro come.',c:'#8b5cf6',help:'Lee la frase y toca su dibujo.'}];
+const N=8,PER=8,KEY='aprendo-leer-v1';
+const D={name:'Lucía',upper:false,voice:true,sfx:true,stars:0,lv:{let:1,syl:1,wor:1,sen:1}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const WORDS=W.split('\n').map(l=>{const[w,s,e]=l.split('|');return{w,s:s.split('-'),e}});
+const SENT=F.split('\n').map(l=>{const[t,e]=l.split('|');return{t,e}});
+const first=w=>norm(w[0]).toLowerCase();
+const VOW='aeiou',MID='aeioumpslntdcrgb',ALL='abcdefghijlmnopqrstuvyz';
+const merge=s=>{const o=Object.assign({},D,s||{});o.lv=Object.assign({},D.lv,s&&s.lv);return o};
+let S=merge(null),R=null;
+try{S=merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const nm=()=>S.name.trim()||'campeona';
+const cs=t=>S.upper?t.toLocaleUpperCase('es'):t;
+const stext=q=>q.t.replace('{n}',nm());
+
+/* voz y sonidos */
+let V=null;const SS=window.speechSynthesis;
+const pickV=()=>{try{const vs=SS.getVoices();V=vs.find(v=>/^es[-_]ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}catch(e){}};
+if(SS){pickV();SS.onvoiceschanged=pickV}
+function say(t){if(!S.voice||!SS)return;try{SS.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(V)u.voice=V;u.rate=.8;u.pitch=1.1;SS.speak(u)}catch(e){}}
+let AC=null;
+function tone(f,d,type,when){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const ding=()=>{if(S.sfx)[660,880,1320].forEach((f,i)=>tone(f,.25,'triangle',i*.09))};
+const boop=()=>{if(S.sfx){tone(240,.18,'sine',0);tone(190,.25,'sine',.15)}};
+function confetti(){const cols=['#ff5a5f','#1f9bd1','#1aa36f','#ffb400','#8b5cf6'];for(let i=0;i<26;i++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.3+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2000)}}
+function hop(el){el.classList.remove('hop');void el.getBoundingClientRect();el.classList.add('hop')}
+
+/* pantallas */
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function stars(){$('hStars').textContent=$('gStars').textContent=$('aStars').textContent=S.stars}
+function home(){
+ if(R)clearTimeout(R.t);R=null;try{SS&&SS.cancel()}catch(e){}
+ $('hello').textContent=`¡Hola, ${nm()}! ¿A qué jugamos hoy?`;
+ $('modes').innerHTML=MODES.map(m=>`<button class="mode" data-m="${m.id}" style="--c:${m.c}"><span class="smp">${esc(cs(m.smp))}</span><span class="nm">${m.name}</span><span class="lv">Nivel ${[1,2,3].map(n=>`<i class="${n<=S.lv[m.id]?'f':''}"></i>`).join('')}</span></button>`).join('');
+ stars();show('home');
+}
+
+/* preguntas */
+function pool(m,lv){
+ if(m==='let'){const f=w=>first(w.w);return lv==1?WORDS.filter(w=>VOW.includes(f(w))):lv==2?WORDS.filter(w=>MID.includes(f(w))):WORDS}
+ if(m==='syl'){const p=WORDS.filter(w=>w.s.length>1);return lv==1?p.filter(w=>w.s.length==2&&w.s.every(x=>/^[^aeiouáéíóú][aeiouáéíóú]$/.test(x))):lv==2?p.filter(w=>w.s.length<=3):p}
+ if(m==='wor')return lv==1?WORDS.filter(w=>w.w.length<=4):lv==2?WORDS.filter(w=>w.w.length<=6):WORDS;
+ const n=s=>s.t.split(' ').length;return lv==1?SENT.filter(s=>n(s)<=3):lv==2?SENT.filter(s=>n(s)<=5):SENT;
+}
+function start(m){
+ const lv=S.lv[m];let p=shuf(pool(m,lv));if(!p.length)p=shuf(WORDS);
+ while(p.length<N)p=p.concat(shuf(p));
+ R={m,lv,qs:p.slice(0,N),i:0,good:0,tries:0,lock:false,marks:[],s0:S.stars,t:0};
+ stars();show('game');ask();
+}
+function prog(){$('prog').innerHTML=R.qs.map((_,k)=>`<i class="${k<R.marks.length?(R.marks[k]?'g':'y'):k==R.i?'c':''}"></i>`).join('')}
+function ask(){
+ R.tries=0;R.lock=false;R.next=0;prog();
+ const q=R.qs[R.i],m=R.m,st=$('stage'),M=MODES.find(x=>x.id===m);
+ $('msg').textContent=M.help;
+ if(m==='let'){
+  const L=first(q.w),set=R.lv==1?VOW:R.lv==2?MID:ALL;
+  R.ans=L;
+  const opts=shuf([L,...shuf([...set].filter(x=>x!==L)).slice(0,R.lv==3?3:2)]);
+  st.innerHTML=`<div class="pic">${q.e}</div><div class="word"><span class="gap" id="gap">&nbsp;</span>${esc(cs(q.w.slice(1)))}</div><div class="opts">${opts.map(l=>`<button class="tile" data-v="${l}">${cs(l)}</button>`).join('')}</div>`;
+  say(`¿Con qué letra empieza ${q.w}?`);
+ }else if(m==='syl'){
+  const extra=R.lv==1?0:R.lv==2?1:2;
+  const others=shuf([...new Set(WORDS.flatMap(w=>w.s))].filter(x=>!q.s.includes(x))).slice(0,extra);
+  const tiles=shuf([...q.s,...others]);
+  st.innerHTML=`<div class="pic">${q.e}</div><div class="slots">${q.s.map(()=>`<div class="slot"></div>`).join('')}</div><div class="opts">${tiles.map(t=>`<button class="tile" data-v="${t}">${esc(cs(t))}</button>`).join('')}</div>`;
+  say(q.w);
+ }else{
+  const src=m==='wor'?WORDS:SENT,key=o=>m==='wor'?o.w:o.t;
+  const opts=shuf([q,...shuf(src.filter(o=>o.e!==q.e&&key(o)!==key(q))).slice(0,R.lv==3&&m==='wor'?3:2)]);
+  R.ans=key(q);
+  st.innerHTML=(m==='wor'?`<div class="read">${esc(cs(q.w))}</div>`:`<div class="sent">${esc(cs(stext(q)))}</div>`)+`<div class="opts">${opts.map(o=>`<button class="ptile" data-v="${esc(key(o))}" aria-label="dibujo">${o.e}</button>`).join('')}</div>`;
+  if(R.i==0)say(M.help);
+ }
+}
+function hear(){
+ if(!R)return;const q=R.qs[R.i],m=R.m;
+ if(m==='let')say(`¿Con qué letra empieza ${q.w}?`);
+ else if(m==='syl')say(R.tries?q.s.join(', ')+'. '+q.w:q.w);
+ else say(R.tries?(m==='wor'?q.w:stext(q)):MODES.find(x=>x.id===m).help);
+}
+const PRAISE=['¡Muy bien!','¡Genial!','¡Eso es!','¡Fantástico!','¡Qué bien lees!','¡Bravo!','¡Perfecto!'];
+function right(btn){
+ R.lock=true;if(btn)btn.classList.add('ok');
+ const ok1=R.tries==0;if(ok1){R.good++;S.stars++;save()}
+ R.marks.push(ok1);prog();stars();ding();confetti();hop($('gOwl'));
+ const q=R.qs[R.i];
+ $('msg').textContent=ok1?PRAISE[Math.random()*PRAISE.length|0]+' Ganas una estrella.':'¡Muy bien! Lo has conseguido.';
+ say(R.m==='sen'?stext(q):q.w);
+ R.t=setTimeout(()=>{if(!R)return;R.i++;R.i>=N?end():ask()},R.m==='sen'?2800:2000);
+}
+function wrong(btn,off){
+ R.tries++;boop();btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');
+ if(off)setTimeout(()=>btn.classList.add('off'),450);
+ const q=R.qs[R.i];
+ if(R.m==='let'){$('msg').textContent='¡Casi! Escucha bien cómo empieza.';say(q.w)}
+ else if(R.m==='syl'){$('msg').textContent='¡Casi! ¿Qué sílaba va ahora?';say(q.w)}
+ else $('msg').textContent='¡Casi! Prueba otra vez. Si quieres, toca el altavoz.';
+}
+function tap(btn){
+ if(!R||R.lock||!btn.dataset.v)return;const v=btn.dataset.v,q=R.qs[R.i];
+ if(R.m==='syl'){
+  if(v===q.s[R.next]){
+   const slot=document.querySelectorAll('.slot')[R.next];slot.textContent=cs(v);slot.classList.add('full');btn.classList.add('used');R.next++;
+   if(R.next>=q.s.length)right(null);else say(v);
+  }else wrong(btn,false);
+ }else if(v===R.ans){
+  if(R.m==='let'){$('gap').textContent=cs(q.w[0])}
+  right(btn);
+ }else wrong(btn,true);
+}
+function end(){
+ const g=R.good,m=R.m,lv0=S.lv[m];let up='';
+ if(g>=7&&lv0<3){S.lv[m]++;up=` ¡Subes al nivel ${S.lv[m]}!`}else if(g<=3&&lv0>1)S.lv[m]--;
+ save();
+ const t=g==N?'¡Perfecto!':g>=6?'¡Genial!':g>=4?'¡Muy bien!':'¡Buen trabajo!';
+ $('eTitle').textContent=t;
+ $('eStars').innerHTML=Array.from({length:N},(_,k)=>k<g?'<b>★</b>':'★').join('');
+ $('eSub').textContent=`${nm()}, has acertado ${g} de ${N} a la primera.${up}`;
+ const a=Math.min(STK.length,Math.floor(R.s0/PER)),b=Math.min(STK.length,Math.floor(S.stars/PER));
+ $('eNew').innerHTML=b>a?`<div class="newst">${STK.slice(a,b).join(' ')}</div><p class="sub">¡Nueva pegatina para tu álbum!</p>`:'';
+ show('end');say(t+' '+$('eSub').textContent+(b>a?' ¡Y una pegatina nueva!':''));
+}
+function album(){
+ const n=Math.min(STK.length,Math.floor(S.stars/PER));
+ $('alb').innerHTML=STK.map((s,k)=>k<n?`<div>${s}</div>`:`<div class="lk">?</div>`).join('');
+ const left=PER-S.stars%PER;
+ $('aNext').textContent=n>=STK.length?'¡Tienes todas las pegatinas!':`Te faltan ${left} ${left==1?'estrella':'estrellas'} para la siguiente pegatina.`;
+ stars();show('album');
+}
+function sets(){
+ $('sName').value=S.name;$('sUp').checked=S.upper;$('sVoice').checked=S.voice;$('sSfx').checked=S.sfx;
+ $('sLv').innerHTML=MODES.map(m=>`<div class="ln">${m.name}<span class="seg">${[1,2,3].map(n=>`<button data-lm="${m.id}" data-n="${n}" class="${S.lv[m.id]==n?'on':''}" aria-label="Nivel ${n}">${n}</button>`).join('')}</span></div>`).join('');
+ $('bReset').textContent='Borrar estrellas y niveles';$('bReset').dataset.sure='';
+ show('sets');
+}
+
+/* eventos */
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)start(b.dataset.m)});
+$('stage').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tap(b)});
+$('bHear').addEventListener('click',hear);
+$('hOwl').addEventListener('click',()=>{hop($('hOwl'));say($('hello').textContent)});
+$('gOwl').addEventListener('click',hear);
+$('bBack').addEventListener('click',home);
+$('bMenu').addEventListener('click',home);
+$('bAgain').addEventListener('click',()=>start(R.m));
+$('bAlbum').addEventListener('click',album);
+$('bAlbBack').addEventListener('click',home);
+$('bSet').addEventListener('click',sets);
+$('bSetBack').addEventListener('click',home);
+$('sName').addEventListener('input',e=>{S.name=e.target.value.slice(0,20);save()});
+$('sUp').addEventListener('change',e=>{S.upper=e.target.checked;save()});
+$('sVoice').addEventListener('change',e=>{S.voice=e.target.checked;save();if(S.voice)say('Hola')});
+$('sSfx').addEventListener('change',e=>{S.sfx=e.target.checked;save();ding()});
+$('sLv').addEventListener('click',e=>{const b=e.target.closest('[data-lm]');if(!b)return;S.lv[b.dataset.lm]=+b.dataset.n;save();sets()});
+$('bReset').addEventListener('click',e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez para borrar';return}
+ S.stars=0;S.lv=Object.assign({},D.lv);save();sets();$('bReset').textContent='Borrado';});
+
+const h=window.claude&&window.claude.hot;
+h&&h.snapshot&&h.snapshot(()=>({S}));
+const boot=d=>{if(d&&d.S&&(d.S.stars|0)>=S.stars)S=merge(d.S);home()};
+h&&h.ready?h.ready(boot):boot(h&&h.data);
+}
+</script>
+</body>
+</html>

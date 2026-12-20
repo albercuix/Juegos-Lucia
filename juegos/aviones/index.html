@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Capitán Emiliano: simulador de vuelo</title>
+<meta name="claude:search" content="Simulador de vuelo infantil en español: despegas, pilotas una avioneta entre aros, estrellas, pájaros y nubes de tormenta y aterrizas en la pista de destino. En cada torre de control hay que acertar una pregunta de matemáticas, lengua, ciencias o inglés para conseguir combustible y seguir. Rutas por Mallorca, Menorca, España y Europa hasta Nueva York, hangar con aviones desbloqueables; parecido a un juego de aviones educativo de vista lateral.">
+<style>
+:root{color-scheme:light dark;
+--card:light-dark(#ffffff,#16213f);--ink:light-dark(#10233f,#eef4ff);--soft:light-dark(#4b5e78,#b8c6e0);--line:light-dark(#d6e2f0,#2c3d66);
+--blue:#1d5fa8;--red:#e63b2e;--sun:#ffc21a;--ok:#22a447;--bad:#e23b2e;--shade:light-dark(rgba(8,24,52,.45),rgba(0,0,0,.6))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#3d9be9;color:var(--ink);font:17px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,h3{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;font-weight:900;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+.hide{display:none!important}
+.scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--shade);z-index:20}
+.panel{background:var(--card);border-radius:26px;padding:22px;width:min(760px,100%);max-height:100%;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.3);touch-action:pan-y}
+.big{background:var(--red);color:#fff;border-radius:18px;padding:14px 26px;font-size:21px;min-height:56px;box-shadow:0 5px 0 #a3251b}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a3251b}
+.sec{background:var(--line);color:var(--ink);border-radius:16px;padding:12px 18px;min-height:50px;font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sun);color:#3a2a00;border-radius:999px;padding:5px 14px;font-weight:900}
+/* menu */
+#menu .panel{background:transparent;box-shadow:none;padding:0;width:min(980px,100%)}
+.title{color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25);font-size:clamp(38px,7vw,64px)}
+.sub{color:#fff;font-weight:800;font-size:18px;text-shadow:0 2px 0 rgba(0,0,0,.25);margin:6px 0 16px}
+.routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
+.route{background:var(--card);border-radius:20px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:96px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.route b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;line-height:1.05}
+.route small{color:var(--soft);font-weight:800}
+.route.done{outline:4px solid var(--ok)}
+.route.next{outline:4px solid var(--sun)}
+.route[disabled]{opacity:.55;cursor:default}
+/* hud */
+#hud{position:fixed;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));display:grid;gap:6px;z-index:5;pointer-events:none}
+#hud .row{gap:8px}
+.pill{background:rgba(10,24,48,.72);color:#fff;border-radius:14px;padding:6px 12px;font-weight:900;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bar{width:min(150px,26vw);height:14px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
+#route{display:flex;align-items:center;gap:8px}
+#track{position:relative;flex:1;height:10px;background:rgba(255,255,255,.3);border-radius:6px}
+#track i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid var(--red)}
+#track i.ok{background:var(--ok);border-color:#fff}
+#track b{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--sun);border-radius:50%;border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:left .2s linear}
+#pause{pointer-events:auto;background:rgba(10,24,48,.72);color:#fff;border-radius:14px;min-width:48px;min-height:44px;font-size:18px}
+#msg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);background:rgba(10,24,48,.82);color:#fff;font-weight:900;font-size:clamp(18px,3.4vw,26px);padding:12px 22px;border-radius:18px;text-align:center;z-index:6;pointer-events:none;max-width:90vw;transition:opacity .3s}
+#help{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;z-index:5;pointer-events:none;flex-wrap:wrap;justify-content:center;width:min(560px,90vw)}
+#help span{background:rgba(255,255,255,.92);color:#10233f;border-radius:12px;padding:6px 12px;font-weight:900;font-size:15px}
+#help span.ok{background:#c9f3d4}#help span.no{background:#ffd3cd}
+/* controls */
+#ctl{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));z-index:5;pointer-events:none}
+.pad{display:flex;flex-direction:column;gap:10px;pointer-events:auto;align-items:center}
+.pad button{width:clamp(70px,13vw,96px);height:clamp(62px,11vw,82px);border-radius:22px;background:rgba(255,255,255,.9);color:#10233f;font-size:14px;line-height:1.05;box-shadow:0 5px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pad button svg{width:30px;height:30px}
+.pad button.on{background:var(--sun);transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#thrWrap{display:flex;gap:10px;align-items:center}
+#thr{width:14px;height:clamp(130px,23vw,174px);background:rgba(10,24,48,.6);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
+#thr i{display:block;width:100%;background:linear-gradient(#e63b2e,#ffc21a);border-radius:8px}
+/* question */
+#qs .panel{width:min(680px,100%)}
+.tower{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.tower svg{flex:none;width:52px;height:52px}
+.tower h3{font-size:22px;color:var(--blue)}
+:root[data-theme=dark] .tower h3{color:#8fc3ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tower h3{color:#8fc3ff}}
+.tower small{color:var(--soft);font-weight:800}
+.txt{background:var(--line);border-radius:16px;padding:12px 16px;margin:0 0 12px;font-weight:700;font-size:18px}
+.qq{font-size:clamp(21px,3.6vw,28px);font-weight:900;margin:4px 0 16px;line-height:1.25}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{background:#eaf3ff;color:#10233f;border-radius:18px;padding:14px 10px;min-height:64px;font-size:clamp(19px,3.2vw,24px);box-shadow:0 4px 0 #b9cde6}
+.opts button.good{background:#bff0cc;box-shadow:0 4px 0 #22a447}
+.opts button.badx{background:#ffd3cd;box-shadow:0 4px 0 #e23b2e}
+.opts button[disabled]{cursor:default}
+#qfb{margin-top:14px;font-weight:800;font-size:18px;min-height:1px}
+#qfb.good{color:var(--ok)}#qfb.badx{color:var(--bad)}
+.speak{background:var(--line);border-radius:14px;min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center}
+.speak svg{width:26px;height:26px}
+/* hangar */
+.planes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:14px 0}
+.plane{background:var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left}
+.plane canvas{width:100%;height:90px;background:linear-gradient(#7cc4ff,#d5eeff);border-radius:14px}
+.plane b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:20px}
+.plane small{color:var(--soft);font-weight:800}
+.plane.sel{outline:4px solid var(--sun)}
+.set{display:grid;gap:12px;margin:14px 0}
+.set label{display:flex;align-items:center;gap:12px;font-weight:800;min-height:44px}
+.set input[type=checkbox]{width:26px;height:26px;accent-color:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--line);border-radius:14px;padding:10px 14px;min-height:46px}
+.seg button.on{background:var(--blue);color:#fff}
+.fact{background:#fff4c9;color:#3a2a00;border-radius:16px;padding:12px 16px;font-weight:700;margin:12px 0}
+.stars{font-size:40px;color:var(--sun);letter-spacing:4px;text-shadow:0 2px 0 #b8860b}
+@media(max-height:480px){.panel{padding:14px}.qq{margin:2px 0 10px}.opts button{min-height:50px;padding:8px}.tower{margin-bottom:6px}#help{top:calc(96px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hide">
+  <div class="row">
+    <div class="pill">Gasolina <div class="bar"><i id="fuel" style="width:100%"></i></div></div>
+    <div class="pill" id="stars">★ 0</div>
+    <div class="sp"></div>
+    <div class="pill" id="inst">0 km/h · 0 m</div>
+    <button id="pause" aria-label="Pausa">II</button>
+  </div>
+  <div class="pill" id="route"><span id="rFrom">Palma</span><div id="track"></div><span id="rTo">Menorca</span></div>
+</div>
+<div id="msg" style="opacity:0"></div>
+<div id="help" class="hide"></div>
+
+<div id="ctl" class="hide">
+  <div class="pad">
+    <button id="bUp" aria-label="Subir"><svg viewBox="0 0 24 24"><path d="M12 4l8 10h-5v6H9v-6H4z" fill="currentColor"/></svg>Subir</button>
+    <button id="bDown" aria-label="Bajar"><svg viewBox="0 0 24 24"><path d="M12 20l8-10h-5V4H9v6H4z" fill="currentColor"/></svg>Bajar</button>
+  </div>
+  <div id="thrWrap">
+    <div id="thr" aria-hidden="true"><i id="thrI" style="height:0%"></i></div>
+    <div class="pad">
+      <button id="bGas" aria-label="Más gas"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" fill="currentColor"/></svg>Más gas</button>
+      <button id="bLess" aria-label="Menos gas"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z" fill="currentColor"/></svg>Menos gas</button>
+    </div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="scr" style="background:linear-gradient(rgba(8,30,70,.55),rgba(8,30,70,.15))">
+  <div class="panel">
+    <div class="row"><h1 class="title">Capitán Emiliano</h1><div class="sp"></div><span class="chip" id="mStars">★ 0</span></div>
+    <p class="sub">Despega, vuela por el cielo y responde a la torre de control para llegar a cada destino.</p>
+    <div class="row"><button class="big" id="playNext">Volar</button><button class="sec" id="toHangar">Hangar</button><button class="sec" id="toSet">Ajustes</button><button class="sec" id="toHow">Cómo se juega</button></div>
+    <div class="routes" id="routes"></div>
+  </div>
+</div>
+
+<div id="how" class="scr hide">
+  <div class="panel">
+    <h2>Cómo se pilota</h2>
+    <div class="set">
+      <div><b>1. Despegue.</b> Pulsa <b>Más gas</b> hasta que el avión corra lo bastante y, cuando salga el aviso, mantén pulsado <b>Subir</b>.</div>
+      <div><b>2. En el aire.</b> Usa <b>Subir</b> y <b>Bajar</b> para pasar por los aros dorados y coger estrellas. Esquiva los pájaros y las nubes de tormenta, que gastan gasolina.</div>
+      <div><b>3. Torres de control.</b> Cuando llegues a una antena roja, la torre te hará una pregunta. Si aciertas, te llenan el depósito y ganas estrellas.</div>
+      <div><b>4. Aterrizaje.</b> Al ver la pista, baja despacito, quita gas para ir más lento y toca el suelo con suavidad encima de la pista.</div>
+      <div>Con el teclado: flechas arriba y abajo para subir y bajar, derecha e izquierda para el gas, P para pausa.</div>
+    </div>
+    <button class="big" data-close>Entendido</button>
+  </div>
+</div>
+
+<div id="hangar" class="scr hide">
+  <div class="panel">
+    <div class="row"><h2>Hangar</h2><div class="sp"></div><span class="chip" id="hStars">★ 0</span></div>
+    <p>Gana estrellas en los vuelos para conseguir aviones nuevos.</p>
+    <div class="planes" id="planes"></div>
+    <button class="big" data-close>Volver</button>
+  </div>
+</div>
+
+<div id="settings" class="scr hide">
+  <div class="panel">
+    <h2>Ajustes</h2>
+    <div class="set">
+      <div><b>Preguntas de</b></div>
+      <label><input type="checkbox" id="aMat" checked> Matemáticas</label>
+      <label><input type="checkbox" id="aLen" checked> Lengua y lectura</label>
+      <label><input type="checkbox" id="aCie" checked> Ciencias y el mundo</label>
+      <label><input type="checkbox" id="aIng" checked> Inglés</label>
+      <div><b>Dificultad de las cuentas</b></div>
+      <div class="seg" id="diff"></div>
+      <label><input type="checkbox" id="oVoice"> Leer las preguntas en voz alta</label>
+      <label><input type="checkbox" id="oSound" checked> Sonido del motor</label>
+    </div>
+    <div class="row"><button class="big" data-close>Guardar</button><div class="sp"></div><button class="sec" id="reset">Borrar progreso</button></div>
+    <p id="resetAsk" class="hide">¿Seguro? Se borrarán las estrellas y los aviones. <button class="sec" id="resetYes">Sí, borrar</button> <button class="sec" id="resetNo">No</button></p>
+  </div>
+</div>
+
+<div id="qs" class="scr hide">
+  <div class="panel">
+    <div class="tower">
+      <svg viewBox="0 0 52 52"><rect x="21" y="18" width="10" height="32" fill="#9aa7b4"/><path d="M10 10h32l-5 12H15z" fill="#1d5fa8"/><rect x="14" y="12" width="24" height="7" fill="#8fd3ff"/><rect x="24" y="2" width="4" height="8" fill="#e63b2e"/><circle cx="26" cy="3" r="3" fill="#ffc21a"/></svg>
+      <div class="sp"><h3 id="qTitle">Torre de control</h3><small id="qSub">Responde para continuar</small></div>
+      <button class="speak" id="qSpeak" aria-label="Leer en voz alta"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 010 8M18.5 5.5a8.5 8.5 0 010 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="txt hide" id="qText"></div>
+    <div class="qq" id="qQ"></div>
+    <div class="opts" id="qOpts"></div>
+    <div id="qfb"></div>
+    <div class="row" style="margin-top:12px"><div class="sp"></div><button class="big hide" id="qGo">Seguir volando</button></div>
+  </div>
+</div>
+
+<div id="paused" class="scr hide">
+  <div class="panel" style="width:min(420px,100%);text-align:center">
+    <h2>Pausa</h2><p>El avión espera en el aire.</p>
+    <div class="row" style="justify-content:center"><button class="big" id="resume">Seguir</button><button class="sec" id="quit">Salir al mapa</button></div>
+  </div>
+</div>
+
+<div id="end" class="scr hide">
+  <div class="panel" style="text-align:center">
+    <h2 id="eTitle">¡Has llegado!</h2>
+    <div class="stars" id="eStars"></div>
+    <p id="eInfo"></p>
+    <div class="fact" id="eFact"></div>
+    <div class="row" style="justify-content:center"><button class="big" id="eNext">Siguiente vuelo</button><button class="sec" id="eMap">Mapa</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hash=i=>{const s=Math.sin(i*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
+
+/* ---------- datos ---------- */
+const PLANES=[
+ {id:'avioneta',name:'Avioneta Gaviota',cost:0,body:'#f6f3ea',stripe:'#e63b2e',wing:'#e63b2e',prop:1,vmax:260,vr:110,vland:170,climb:55,info:'Fácil de pilotar'},
+ {id:'hidro',name:'Hidroavión Delfín',cost:25,body:'#ffd23f',stripe:'#1d5fa8',wing:'#1d5fa8',prop:1,float:1,vmax:280,vr:115,vland:175,climb:58,info:'Con flotadores'},
+ {id:'acro',name:'Acrobático Rayo',cost:60,body:'#e63b2e',stripe:'#ffffff',wing:'#10233f',prop:1,vmax:330,vr:120,vland:190,climb:72,info:'Sube muy rápido'},
+ {id:'jet',name:'Reactor Halcón',cost:110,body:'#a9b6c4',stripe:'#1d5fa8',wing:'#6b7a8c',jet:1,vmax:430,vr:170,vland:250,climb:78,info:'El más veloz'},
+ {id:'grande',name:'Gran avión Cóndor',cost:180,body:'#ffffff',stripe:'#0e7c66',wing:'#c9d3dd',jet:1,big:1,vmax:390,vr:160,vland:235,climb:46,info:'Lleva pasajeros'}
+];
+const MISSIONS=[
+ {from:'Palma',to:'Menorca',km:170,time:'day',terrain:[[0,'land'],[0.1,'sea'],[0.9,'land']],fact:'Menorca es Reserva de la Biosfera: tiene playas de agua transparente, campos con muros de piedra y muchas aves protegidas.'},
+ {from:'Menorca',to:'Barcelona',km:240,time:'day',terrain:[[0,'land'],[0.08,'sea'],[0.86,'land']],fact:'En Barcelona está la Sagrada Familia, una iglesia que se empezó a construir hace más de 140 años y todavía no está terminada.'},
+ {from:'Barcelona',to:'Madrid',km:500,time:'day',terrain:[[0,'land']],mount:1,fact:'Madrid es la capital de España y está casi en el centro de la península. Su aeropuerto es el más grande del país.'},
+ {from:'Madrid',to:'Lisboa',km:500,time:'evening',terrain:[[0,'land']],fact:'Lisboa es la capital de Portugal. Tiene tranvías amarillos que suben por calles muy empinadas.'},
+ {from:'Lisboa',to:'París',km:1450,time:'day',terrain:[[0,'land'],[0.08,'sea'],[0.5,'land']],mount:1,fact:'En París está la Torre Eiffel, que mide unos 330 metros: más que un edificio de 80 pisos.'},
+ {from:'París',to:'Londres',km:340,time:'cloudy',terrain:[[0,'land'],[0.4,'sea'],[0.62,'land']],fact:'Entre Francia e Inglaterra está el canal de la Mancha. Por debajo del mar hay un túnel por el que pasan trenes.'},
+ {from:'Londres',to:'Roma',km:1430,time:'sunset',terrain:[[0,'land'],[0.08,'sea'],[0.22,'land']],mount:1,fact:'En Roma está el Coliseo, un estadio gigante construido hace casi 2000 años.'},
+ {from:'Roma',to:'Nueva York',km:6900,time:'night',terrain:[[0,'land'],[0.06,'sea'],[0.92,'land']],fact:'Para llegar a Nueva York has cruzado el océano Atlántico. Allí está la Estatua de la Libertad, que lleva una antorcha en la mano.'}
+];
+const SKY={
+ day:{top:'#2f8fe6',bot:'#bfe6ff',sea:'#1f7fbf',sea2:'#4aa3d9',land:'#69b04a',land2:'#8cc95f',far:'#9cc8e8',hill:'#5d9e48',sun:'#fff3b0',cloud:'#ffffff'},
+ evening:{top:'#3a5fb5',bot:'#ffc58a',sea:'#2c6fa3',sea2:'#5f93c2',land:'#7a9a45',land2:'#a3b65a',far:'#c7a3a8',hill:'#6c8a40',sun:'#ffe08a',cloud:'#ffe9d6'},
+ sunset:{top:'#4b3a8c',bot:'#ff9a62',sea:'#3b4f8f',sea2:'#6670a8',land:'#6a7f3e',land2:'#8d9a4c',far:'#b07a90',hill:'#5a6b38',sun:'#ffcf73',cloud:'#ffd2c0'},
+ cloudy:{top:'#7393b0',bot:'#d9e4ec',sea:'#3f6f8f',sea2:'#6b93ad',land:'#5f9a4c',land2:'#7fb465',far:'#a9bccb',hill:'#548a44',sun:'#ffffff',cloud:'#f2f5f8'},
+ night:{top:'#081230',bot:'#2a3c72',sea:'#122f57',sea2:'#21497d',land:'#26483a',land2:'#33604a',far:'#2b3a66',hill:'#1f3d31',sun:'#fff7d6',cloud:'#5a6a99'}
+};
+
+/* ---------- guardado ---------- */
+const KEY='emiliano-aviones-v1';
+const DEF={stars:0,done:0,planes:['avioneta'],plane:'avioneta',diff:'auto',level:2,areas:{mat:true,len:true,cie:true,ing:true},voice:false,sound:true,correct:0};
+let S=JSON.parse(JSON.stringify(DEF));
+try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t)S=Object.assign(S,t)}catch(e){}
+const hot=window.claude&&window.claude.hot;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+
+/* ---------- audio ---------- */
+let AC=null,eng=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=60;f.type='lowpass';f.frequency.value=380;g.gain.value=0;o.connect(f);f.connect(g);g.connect(AC.destination);o.start();eng={o,g}}catch(e){AC=null}}
+function engine(on,thr){if(!eng)return;const v=on&&S.sound?0.025+thr*0.035:0;eng.g.gain.setTargetAtTime(v,AC.currentTime,0.15);eng.o.frequency.setTargetAtTime(55+thr*70,AC.currentTime,0.2)}
+function beep(fs,dur=0.12,type='triangle',vol=0.12){if(!AC||!S.sound)return;let t=AC.currentTime;fs.forEach(fq=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=fq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);t+=dur*0.8})}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=0.95;const v=speechSynthesis.getVoices().find(v=>/^es(-|_)ES/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- preguntas ---------- */
+function numOpts(ans){const s=new Set([ans]);const c=[1,-1,2,-2,10,-10,5,-5,3,-3,20,-20];let k=0;while(s.size<4&&k<80){const v=ans+pick(c);if(v>=0)s.add(v);k++}let v=ans+4;while(s.size<4)s.add(v++);return [...s].map(String)}
+function mq(q,ans,exp){return {q,o:numOpts(ans),a:String(ans),exp}}
+function noCarryAdd(lo,hi){let a,b;do{a=R(lo,hi);b=R(lo,hi)}while(a%10+b%10>=10);return [a,b]}
+const MATH={
+ suma(d){let a,b;if(d==1)[a,b]=noCarryAdd(11,48);else if(d==2){do{a=R(15,79);b=R(15,69)}while(a%10+b%10<10)}else if(d==3){a=R(100,499);b=R(20,399)}else{a=R(250,799);b=R(150,699)}return mq(`¿Cuánto es ${a} + ${b}?`,a+b)},
+ resta(d){let a,b;if(d==1){do{a=R(25,99);b=R(11,a-5)}while(b%10>a%10)}else if(d==2){do{a=R(31,99);b=R(12,a-6)}while(b%10<=a%10)}else if(d==3){a=R(150,699);b=R(20,a-30)}else{a=R(400,999);b=R(150,a-60)}return mq(`¿Cuánto es ${a} − ${b}?`,a-b)},
+ mult(d){let a,b;if(d==1){a=pick([2,5,10]);b=R(1,10)}else if(d==2){a=pick([2,3,4,5,10]);b=R(2,10)}else if(d==3){a=R(3,9);b=R(3,10)}else{a=R(11,25);b=R(2,5)}return mq(`¿Cuánto es ${a} × ${b}?`,a*b,`${a} veces ${b} son ${a*b}.`)},
+ div(d){const t=d<=2?pick([2,5,10]):R(2,9),b=R(2,10);return mq(`¿Cuánto es ${t*b} ÷ ${t}?`,b,`Porque ${t} × ${b} = ${t*b}.`)},
+ problema(d){const big=d>=3;const T=[
+  ()=>{const a=big?R(60,180):R(12,45),b=big?R(25,90):R(5,30);return mq(`En el avión viajan ${a} pasajeros. En la escala suben ${b} más. ¿Cuántos pasajeros hay ahora?`,a+b,`${a} + ${b} = ${a+b}.`)},
+  ()=>{const a=big?R(120,300):R(30,90),b=big?R(40,110):R(8,25);return mq(`El avión llevaba ${a} maletas y descargan ${b}. ¿Cuántas maletas quedan?`,a-b,`${a} − ${b} = ${a-b}.`)},
+  ()=>{const a=R(3,d>=3?9:5),b=R(2,d>=3?9:6);return mq(`Hay ${a} filas de asientos y en cada fila se sientan ${b} personas. ¿Cuántas personas caben?`,a*b,`${a} × ${b} = ${a*b}.`)},
+  ()=>{const b=R(2,d>=3?8:5),c=R(2,d>=3?9:5);return mq(`La azafata reparte ${b*c} galletas entre ${b} niños, a partes iguales. ¿Cuántas recibe cada uno?`,c,`${b*c} ÷ ${b} = ${c}.`)},
+  ()=>{const a=big?R(90,180):R(30,60),b=R(10,a-10);return mq(`Un vuelo dura ${a} minutos. Ya han pasado ${b}. ¿Cuántos minutos faltan para llegar?`,a-b,`${a} − ${b} = ${a-b}.`)},
+  ()=>{const a=R(10,40),b=R(10,40),c=R(5,20);return mq(`Emiliano tenía ${a} estrellas, ganó ${b} y luego gastó ${c}. ¿Cuántas tiene ahora?`,a+b-c,`${a} + ${b} − ${c} = ${a+b-c}.`)}
+ ];return pick(d<=1?T.filter((_,i)=>i!=5):T)()},
+ serie(d){const st=pick(d<=1?[2,5,10]:d==2?[3,4,5,10]:[6,7,25,50,-3,-5]);const s=st<0?R(40,90):R(0,d<=2?20:60);const a=[0,1,2,3].map(i=>s+st*i);const n=s+st*4;return mq(`¿Qué número sigue? ${a.join(', ')}, …`,n,`Va ${st>0?'sumando':'restando'} de ${Math.abs(st)} en ${Math.abs(st)}.`)},
+ doble(d){if(Math.random()<.5){const a=d<=1?R(5,25):d==2?R(15,50):R(40,250);return mq(`¿Cuál es el doble de ${a}?`,a*2,`El doble es sumar el número dos veces: ${a} + ${a} = ${a*2}.`)}const a=(d<=1?R(4,20):d==2?R(10,50):R(30,250))*2;return mq(`¿Cuál es la mitad de ${a}?`,a/2,`${a/2} + ${a/2} = ${a}.`)},
+ posicion(d){const n=d<=2?R(102,989):R(1001,9899);const s=String(n);const pl=s.length==3?[['las unidades',2],['las decenas',1],['las centenas',0]]:[['las unidades',3],['las decenas',2],['las centenas',1],['las unidades de millar',0]];const p=pick(pl);const ans=s[p[1]];const o=new Set([ans]);for(const c of s)if(o.size<4)o.add(c);let k=0;while(o.size<4)o.add(String((+ans+(++k))%10));return {q:`En el número ${n}, ¿qué cifra está en ${p[0]}?`,o:[...o],a:ans}},
+ hora(d){const T=[
+  ()=>{const h=R(1,9),dd=R(1,3);return {q:`Son las ${h} en punto y el vuelo dura ${dd} hora${dd>1?'s':''}. ¿A qué hora llegamos?`,o:[`${h+dd}:00`,`${h+dd+1}:00`,`${h-1+dd}:30`,`${h}:${dd}0`],a:`${h+dd}:00`}},
+  ()=>{const h=R(1,11);return {q:`¿Cómo se escribe «las ${h} y cuarto»?`,o:[`${h}:15`,`${h}:45`,`${h}:25`,`${h}:4`],a:`${h}:15`}},
+  ()=>{const h=R(1,11);return {q:`¿Cómo se escribe «las ${h} y media»?`,o:[`${h}:30`,`${h}:50`,`${h}:03`,`${h}:15`],a:`${h}:30`}},
+  ()=>({q:'¿Cuántos minutos tiene una hora y media?',o:['90','60','130','150'],a:'90',exp:'60 + 30 = 90 minutos.'}),
+  ()=>({q:'¿Cuántos minutos tiene media hora?',o:['30','50','15','60'],a:'30'})
+ ];return pick(T)()},
+ dinero(d){const c=pick([25,40,55,65,75,80,90]);return {q:`Pagas con 1 euro un zumo que cuesta ${c} céntimos. ¿Cuánto te devuelven?`,o:numOpts(100-c).map(x=>x+' céntimos'),a:(100-c)+' céntimos',exp:`1 euro son 100 céntimos: 100 − ${c} = ${100-c}.`}}
+};
+function mathQ(d){const pool=d<=1?['suma','suma','resta','resta','mult','problema','serie','doble','hora']:d==2?['suma','resta','mult','mult','div','problema','problema','serie','doble','posicion','hora']:['suma','resta','mult','mult','div','div','problema','problema','serie','doble','posicion','hora','dinero'];return MATH[pick(pool)](d)}
+
+const B=(q,o,e)=>({q,o,e});
+const LEN=[
+ ...[['avión','abión','havión','avion'],['huevo','uevo','güevo','huebo'],['bicicleta','vicicleta','biciqleta','bisicleta'],['hormiga','ormiga','hormija','hormiya'],['jirafa','girafa','jiraffa','yirafa'],['zapato','sapato','zappato','zapatto'],['llave','yave','lave','lláve'],['caballo','cavallo','cabayo','kaballo'],['helado','elado','helao','eládo'],['nube','nuve','nhube','nubbe'],['gente','jente','guente','yente'],['guitarra','gitarra','guitara','guiterra'],['cigüeña','cigueña','sigüeña','cigüena'],['queso','keso','qeso','queeso'],['vuelo','buelo','vuello','huelo'],['pingüino','pinguino','pingüíno','pinjüino'],['hielo','yelo','ielo','hyelo']].map(o=>B('¿Cuál de estas palabras está bien escrita?',o)),
+ ...[['subir','bajar','correr','volar'],['alto','bajo','grande','largo'],['rápido','lento','fuerte','listo'],['día','noche','tarde','sol'],['abrir','cerrar','mirar','tocar'],['lleno','vacío','gordo','limpio'],['caliente','frío','templado','seco'],['despegar','aterrizar','volar','pilotar'],['encender','apagar','prender','subir'],['cerca','lejos','aquí','dentro']].map(([w,...o])=>B(`¿Cuál es lo contrario de «${w}»?`,o)),
+ ...[['contento','feliz','triste','cansado','enfadado'],['rápido','veloz','lento','pesado','torpe'],['bonito','precioso','feo','raro','sucio'],['empezar','comenzar','terminar','parar','olvidar'],['mirar','observar','escuchar','oler','tocar'],['hablar','charlar','callar','dormir','comer']].map(([w,...o])=>B(`¿Qué palabra significa lo mismo que «${w}»?`,o)),
+ B('¿Cuál es el plural de «avión»?',['aviones','avións','aviónes','avioness']),
+ B('¿Cuál es el plural de «lápiz»?',['lápices','lápizes','lápizs','lápiz']),
+ B('¿Cuál es el plural de «pez»?',['peces','pezes','pezs','peses']),
+ B('¿Cuál es el plural de «luz»?',['luces','luzes','luzs','lus']),
+ B('En la frase «El piloto vuela muy alto», ¿cuál es el verbo?',['vuela','piloto','alto','muy'],'El verbo dice la acción: vuela.'),
+ B('¿Qué palabra es un sustantivo (el nombre de una cosa)?',['nube','correr','azul','rápido']),
+ B('¿Qué palabra es un adjetivo (dice cómo es algo)?',['grande','mesa','saltar','ayer']),
+ B('¿Cuántas sílabas tiene «mariposa»?',['4','3','5','2'],'ma-ri-po-sa'),
+ B('¿Cuántas sílabas tiene «avioneta»?',['4','3','5','6'],'a-vio-ne-ta'),
+ B('¿Cuántas sílabas tiene «helicóptero»?',['5','4','6','3'],'he-li-cóp-te-ro'),
+ B('¿Cuántas sílabas tiene «pájaro»?',['3','2','4','5'],'pá-ja-ro'),
+ B('¿Qué palabra va primero en el diccionario?',['ala','bote','casa','dedo']),
+ B('¿Qué palabra va primero en el diccionario?',['nariz','pato','ratón','sol']),
+ B('¿Qué palabra va primero en el diccionario?',['avión','barco','coche','tren'])
+];
+const READ=[
+ {t:'Lola tiene una cometa roja. El domingo fue al parque con su abuelo y la cometa voló muy alto porque hacía mucho viento.',q:'¿Con quién fue Lola al parque?',o:['Con su abuelo','Con su madre','Con su hermana','Sola']},
+ {t:'Lola tiene una cometa roja. El domingo fue al parque con su abuelo y la cometa voló muy alto porque hacía mucho viento.',q:'¿Por qué voló tan alto la cometa?',o:['Porque hacía mucho viento','Porque era roja','Porque llovía','Porque era domingo']},
+ {t:'El capitán Marcos pilota un avión azul. Cada mañana revisa las ruedas, las alas y el combustible antes de despegar.',q:'¿Qué hace el capitán antes de despegar?',o:['Revisa el avión','Come un bocadillo','Lava las ventanas','Duerme la siesta']},
+ {t:'Los pingüinos no pueden volar, pero nadan muy rápido. Usan sus alas como aletas para moverse bajo el agua.',q:'¿Para qué usan las alas los pingüinos?',o:['Para nadar','Para volar','Para correr','Para dormir']},
+ {t:'Ayer llovió toda la tarde. Por la noche salió la luna y Pablo vio un búho en la rama de un árbol.',q:'¿Qué vio Pablo por la noche?',o:['Un búho','Un gato','Un avión','Un arcoíris']},
+ {t:'En el aeropuerto, Ana buscó su puerta de embarque. Era la puerta 12. Allí esperó con su perro Toby, metido en una cesta.',q:'¿Cuál era la puerta de embarque de Ana?',o:['La 12','La 2','La 21','La 10']},
+ {t:'Las abejas viven en colmenas. Vuelan de flor en flor recogiendo néctar para hacer miel.',q:'¿Qué hacen las abejas con el néctar?',o:['Miel','Leche','Pan','Cera de colores']},
+ {t:'El hermano de Sara tiene 10 años. Sara tiene 3 años menos que él.',q:'¿Cuántos años tiene Sara?',o:['7','13','10','3']},
+ {t:'Los aviones despegan mejor con el viento de cara. Por eso los pilotos miran siempre hacia dónde sopla el viento.',q:'¿Qué miran siempre los pilotos antes de despegar?',o:['Hacia dónde sopla el viento','La televisión','Las nubes de colores','Los pájaros']},
+ {t:'Marta guardó en su mochila un libro, dos manzanas y una linterna. Iba de excursión a la montaña con su clase.',q:'¿Adónde iba Marta?',o:['A la montaña','A la playa','Al cine','A la piscina']}
+];
+const CIE=[
+ B('¿Cuál es el planeta más cercano al Sol?',['Mercurio','Venus','La Tierra','Marte']),
+ B('¿Cuál es el planeta más grande del sistema solar?',['Júpiter','Saturno','La Tierra','Marte']),
+ B('¿Qué planeta es conocido como el planeta rojo?',['Marte','Venus','Júpiter','Neptuno']),
+ B('¿Alrededor de qué gira la Tierra?',['El Sol','La Luna','Marte','Una nube']),
+ B('¿Cuántas patas tiene una araña?',['8','6','4','10']),
+ B('¿Cuántas patas tiene un insecto?',['6','8','4','10']),
+ B('¿Cuál de estos animales es un mamífero?',['El delfín','El tiburón','El pingüino','La rana'],'El delfín respira aire y da leche a sus crías.'),
+ B('¿Qué animal nace de un huevo?',['El cocodrilo','El perro','La vaca','El delfín']),
+ B('¿Qué necesitan las plantas para fabricar su alimento?',['Luz del sol, agua y aire','Chocolate','Ruido','Oscuridad total']),
+ B('Cuando el agua se congela se convierte en…',['Hielo','Vapor','Arena','Nube']),
+ B('Cuando el agua hierve se convierte en…',['Vapor','Hielo','Leche','Piedra']),
+ B('¿Qué órgano bombea la sangre por todo el cuerpo?',['El corazón','Los pulmones','El estómago','El cerebro']),
+ B('¿Con qué órganos respiramos?',['Los pulmones','El corazón','Los riñones','El estómago']),
+ B('¿Cuántos meses tiene un año?',['12','10','7','365']),
+ B('¿Qué estación viene después del invierno?',['La primavera','El verano','El otoño','Otra vez invierno']),
+ B('¿Por dónde sale el Sol por la mañana?',['Por el este','Por el oeste','Por el norte','Por el sur']),
+ B('¿Cuál es la capital de España?',['Madrid','Barcelona','Sevilla','Valencia']),
+ B('¿Cuál es la capital de Francia?',['París','Roma','Londres','Berlín']),
+ B('¿Cuál es la capital de Italia?',['Roma','Milán','Madrid','Lisboa']),
+ B('¿Cuál es la capital de Portugal?',['Lisboa','Oporto','París','Atenas']),
+ B('¿Cuál es la capital de Alemania?',['Berlín','Viena','Londres','Múnich']),
+ B('¿En qué isla está la ciudad de Palma?',['Mallorca','Menorca','Ibiza','Tenerife']),
+ B('¿Cuál es el océano más grande del mundo?',['El Pacífico','El Atlántico','El Índico','El Ártico']),
+ B('¿En qué continente está España?',['Europa','África','Asia','América']),
+ B('¿En qué continente viven los canguros en libertad?',['Oceanía','África','Asia','América']),
+ B('¿Cuál es el animal terrestre más rápido?',['El guepardo','El león','El caballo','La liebre']),
+ B('¿Cómo se llama el lugar por donde despegan y aterrizan los aviones?',['La pista','El andén','El puerto','La autopista']),
+ B('¿Quién da instrucciones a los aviones desde la torre?',['El controlador aéreo','El cocinero','El maquinista','El jardinero']),
+ B('¿Qué parte del avión lo sostiene en el aire?',['Las alas','Las ruedas','Las ventanillas','Los asientos']),
+ B('¿Qué vehículo puede despegar en vertical, sin pista?',['El helicóptero','El tren','El autobús','El velero']),
+ B('¿Quiénes hicieron volar el primer avión con motor, en 1903?',['Los hermanos Wright','Los hermanos Grimm','Colón y Magallanes','Los Reyes Magos'])
+];
+const ING=[
+ B('¿Cómo se dice «avión» en inglés?',['plane','boat','car','train']),
+ B('«Blue» es el color…',['azul','rojo','verde','amarillo']),
+ B('«Cloud» significa…',['nube','sol','lluvia','pájaro']),
+ B('¿Cómo se dice «siete» en inglés?',['seven','six','eleven','nine']),
+ B('«Bird» significa…',['pájaro','perro','pez','gato']),
+ B('¿Cómo se dice «cielo» en inglés?',['sky','sea','sun','star']),
+ B('«Big» significa…',['grande','pequeño','rápido','bonito']),
+ B('¿Cómo se dice «buenos días» en inglés?',['good morning','good night','goodbye','thank you']),
+ B('«Yellow» es el color…',['amarillo','morado','blanco','negro']),
+ B('¿Cómo se dice «doce» en inglés?',['twelve','twenty','two','eleven']),
+ B('«Up» significa…',['arriba','abajo','izquierda','derecha']),
+ B('«Left» significa…',['izquierda','derecha','arriba','abajo']),
+ B('«Monday» es…',['lunes','martes','domingo','viernes']),
+ B('¿Cómo se dice «gracias» en inglés?',['thank you','please','sorry','hello']),
+ B('«Red» es el color…',['rojo','verde','azul','gris'])
+];
+const used=new Set();
+function fromBank(name,bank){const free=bank.map((x,i)=>i).filter(i=>!used.has(name+i));if(!free.length){bank.forEach((x,i)=>used.delete(name+i));return fromBank(name,bank)}const i=pick(free);used.add(name+i);return bank[i]}
+function bankQ(name,bank){const b=fromBank(name,bank);return {q:b.q,t:b.t,o:shuf(b.o),a:b.o[0],exp:b.e}}
+function level(){return S.diff=='auto'?S.level:+S.diff}
+function makeQ(){
+ const A=S.areas;const w=[];if(A.mat)w.push(['mat',45]);if(A.len)w.push(['len',27]);if(A.cie)w.push(['cie',20]);if(A.ing)w.push(['ing',10]);if(!w.length)w.push(['mat',1]);
+ let r=Math.random()*w.reduce((s,x)=>s+x[1],0),ar='mat';for(const [k,v] of w){if((r-=v)<0){ar=k;break}}
+ let q;
+ if(ar=='mat'){q=mathQ(level());q.o=shuf(q.o)}
+ else if(ar=='len')q=Math.random()<.35?bankQ('read',READ):bankQ('len',LEN);
+ else if(ar=='cie')q=bankQ('cie',CIE);else q=bankQ('ing',ING);
+ q.area=ar;return q}
+
+/* ---------- juego ---------- */
+const LEG=9000,L=LEG*4,RWY=3500;
+let g=null,mode='menu',paused=false;
+const keys={up:0,down:0,gas:0,less:0},btn={up:0,down:0,gas:0,less:0};
+const plane=()=>PLANES.find(p=>p.id==S.plane)||PLANES[0];
+
+function genObjects(){const o=[];for(let x=3800;x<L-6500;x+=600+Math.random()*700){if([1,2,3].some(k=>Math.abs(x-LEG*k)<1300))continue;const r=Math.random(),alt=R(90,520);
+ if(r<.33)o.push({t:'ring',x,alt});
+ else if(r<.62){for(let k=0;k<3;k++)o.push({t:'star',x:x+k*90,alt:alt+Math.sin(k*1.3)*30})}
+ else if(r<.82)o.push({t:'bird',x,alt,ph:Math.random()*6});
+ else o.push({t:'storm',x,alt})}
+ return o}
+function decor(){const c=[];for(let i=0;i<14;i++)c.push({x:Math.random(),y:Math.random()*.5,s:.6+Math.random()*.9,p:.2+Math.random()*.5});return c}
+
+function startMission(i){
+ audio();
+ const m=MISSIONS[i];
+ g={mi:i,m,p:plane(),sky:SKY[m.time],x:0,alt:0,vs:0,speed:0,thr:0,fuel:100,ground:true,cp:0,earned:0,qRight:0,bounce:0,shake:0,t:0,objs:genObjects(),clouds:decor(),parts:[],lifted:false,landed:false,landMsg:0,lowMsg:0,stallMsg:0};
+ $('rFrom').textContent=m.from;$('rTo').textContent=m.to;
+ $('track').innerHTML=[1,2,3].map(k=>`<i style="left:${k*25}%"></i>`).join('')+'<b id="tP" style="left:0"></b>';
+ show('hud');show('ctl');hideAll();
+ mode='tower';
+ ask({title:`Torre de control de ${m.from}`,sub:'Para darte permiso de despegue, responde:',onDone:()=>{mode='takeoff';say(`Pulsa «Más gas» hasta ${g.p.vr} km/h y luego «Subir»`,4200)}});
+}
+
+function show(id){$(id).classList.remove('hide')}
+function hide(id){$(id).classList.add('hide')}
+function hideAll(){['menu','how','hangar','settings','qs','paused','end'].forEach(hide)}
+let msgT=0;
+function say(t,ms=2400){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,ms)}
+
+/* ---------- preguntas en pantalla ---------- */
+let Q=null;
+function ask({title,sub,onDone,emergency}){
+ const q=makeQ();Q={q,onDone,first:true,emergency};
+ $('qTitle').textContent=title;$('qSub').textContent=sub;
+ const tx=$('qText');if(q.t){tx.textContent=q.t;tx.classList.remove('hide')}else tx.classList.add('hide');
+ $('qQ').textContent=q.q;
+ $('qOpts').innerHTML=q.o.map((o,i)=>`<button data-i="${i}"></button>`).join('');
+ [...$('qOpts').children].forEach((b,i)=>b.textContent=q.o[i]);
+ $('qfb').textContent='';$('qfb').className='';hide('qGo');
+ show('qs');engine(false,0);
+ if(S.voice)speak((q.t?q.t+'. ':'')+q.q);
+}
+$('qOpts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!Q||b.disabled)return;
+ const q=Q.q,ok=q.o[+b.dataset.i]===q.a;
+ [...$('qOpts').children].forEach(x=>{x.disabled=true;if(q.o[+x.dataset.i]===q.a)x.classList.add('good')});
+ const fb=$('qfb');
+ if(ok){b.classList.add('good');beep([660,880,1100]);const st=3;g.earned+=st;g.qRight++;S.correct++;g.fuel=Math.min(100,g.fuel+(Q.emergency?70:45));fb.textContent=pick(['¡Correcto, capitán!','¡Muy bien! Depósito lleno.','¡Exacto! Permiso concedido.','¡Genial! Sigue así.'])+` +${st} estrellas`;fb.className='good';
+  if(S.diff=='auto'){g.streak=(g.streak||0)+1;g.miss=0;if(g.streak>=4&&S.level<4){S.level++;g.streak=0}}}
+ else{b.classList.add('badx');beep([300,220],.18,'square',.06);g.fuel=Math.min(100,g.fuel+(Q.emergency?60:28));fb.textContent=`Casi. La respuesta correcta es: ${q.a}.`+(q.exp?' '+q.exp:'');fb.className='badx';
+  if(S.diff=='auto'){g.miss=(g.miss||0)+1;g.streak=0;if(g.miss>=2&&S.level>1){S.level--;g.miss=0}}}
+ save();show('qGo');$('qGo').focus();
+});
+$('qGo').addEventListener('click',()=>{hide('qs');const f=Q&&Q.onDone;Q=null;try{speechSynthesis.cancel()}catch(e){}if(f)f()});
+$('qSpeak').addEventListener('click',()=>{if(Q)speak((Q.q.t?Q.q.t+'. ':'')+Q.q.q+'. '+Q.q.o.join(', '))});
+
+/* ---------- controles ---------- */
+const BIND={bUp:'up',bDown:'down',bGas:'gas',bLess:'less'};
+for(const id in BIND){const el=$(id),k=BIND[id];
+ const on=e=>{e.preventDefault();audio();btn[k]=1;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};
+ const off=()=>{btn[k]=0;el.classList.remove('on')};
+ el.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
+ el.addEventListener('contextmenu',e=>e.preventDefault())}
+const KM={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowRight:'gas',d:'gas',D:'gas',ArrowLeft:'less',a:'less',A:'less'};
+addEventListener('keydown',e=>{if(KM[e.key]&&(mode!='menu')){keys[KM[e.key]]=1;e.preventDefault();audio()}if((e.key=='p'||e.key=='P'||e.key=='Escape')&&['takeoff','fly','landing'].includes(mode))togglePause()});
+addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;for(const k in btn)btn[k]=0});
+function togglePause(){if(mode=='menu'||!g)return;paused=!paused;if(paused){show('paused');engine(false,0)}else hide('paused')}
+$('pause').addEventListener('click',togglePause);
+$('resume').addEventListener('click',togglePause);
+$('quit').addEventListener('click',()=>{paused=false;toMenu()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&['takeoff','fly','landing'].includes(mode)&&!paused)togglePause()});
+
+/* ---------- física ---------- */
+function update(dt){
+ if(!g)return;g.t+=dt;
+ const flying=['takeoff','fly','landing','landed'].includes(mode)&&!paused&&!Q;
+ if(!flying){engine(false,0);return}
+ const p=g.p,up=keys.up||btn.up,down=keys.down||btn.down;
+ if(mode!='landed'){g.thr=clamp(g.thr+((keys.gas||btn.gas)-(keys.less||btn.less))*0.55*dt,0,1)}
+ const target=g.thr*p.vmax;
+ g.speed+=clamp(target-g.speed,-(g.ground?90:35)*dt,(g.ground?45:30)*dt);
+ if(g.ground){
+  if(mode=='takeoff'){
+   if(g.speed>=p.vr&&!g.vrMsg){g.vrMsg=1;say('¡Ya puedes! Mantén pulsado «Subir»',3000);beep([880],.1)}
+   if(g.speed>=p.vr&&up){g.ground=false;g.vs=8;mode='fly';say('¡Despegue! Buen vuelo, capitán',2200)}
+   else if(g.x>RWY-500){g.speed=Math.max(g.speed,p.vr);g.ground=false;g.vs=12;mode='fly';say('La torre te ayuda a despegar. ¡Buen vuelo!',2600)}
+  }else if(mode=='landed'){g.thr=0;g.speed=Math.max(0,g.speed-70*dt);if(g.speed<=0&&!g.fin){g.fin=1;setTimeout(finish,700)}}
+ }else{
+  const climb=p.climb*clamp(g.speed/p.vr-0.3,0.35,1.3);
+  let tv=(up-down)*climb;
+  if(g.speed<p.vr*0.72){tv=Math.min(tv,-28);if(g.t-g.stallMsg>3){g.stallMsg=g.t;say('¡Muy lento! Dale más gas')}}
+  if(mode=='landing'&&g.alt<60)tv=Math.max(tv,-11);
+  g.vs+=(tv-g.vs)*Math.min(1,dt*2.4);
+  g.alt+=g.vs*dt;
+  if(g.alt>600){g.alt=600;g.vs=Math.min(g.vs,0)}
+  if(mode=='fly'&&g.x>L-6000){mode='landing';say(`¡Se ve ${g.m.to}! Baja poco a poco y quita gas para aterrizar`,4500)}
+  if(mode=='fly'&&g.alt<30&&g.x>RWY){g.alt=30;g.vs=Math.max(g.vs,6);if(g.t-g.lowMsg>3){g.lowMsg=g.t;say('¡Demasiado bajo! Sube un poco')}}
+  if(mode=='landing'){
+   const over=g.x>=L&&g.x<=L+RWY;
+   if(g.alt<=0){
+    if(!over){g.alt=20;g.vs=Math.max(g.vs,4);if(g.t-g.lowMsg>3){g.lowMsg=g.t;say(g.x<L?'Aún no hay pista. Espera un poco':'Te has pasado la pista')}}
+    else{
+     const soft=g.vs>-16,slow=g.speed<=p.vland+5;
+     if((soft&&slow)||g.bounce>=3){g.alt=0;g.vs=0;g.ground=true;g.landed=true;mode='landed';const perf=g.vs>-7&&soft;const bonus=g.bounce==0?3:1;g.earned+=bonus;beep([523,659,784,1046],.15);say(g.bounce==0?`¡Aterrizaje perfecto! +${bonus} estrellas`:'¡Aterrizado! Bien hecho',3000)}
+     else{g.bounce++;g.alt=6;g.vs=14;g.speed*=0.85;g.shake=0.4;beep([180],.2,'square',.07);say(!slow?`¡Muy rápido! Quita gas: menos de ${p.vland} km/h`:'¡Muy brusco! Baja más despacito',3200)}
+    }
+   }
+   if(g.x>L+RWY-200&&!g.ground){g.x=L-5200;g.alt=Math.max(g.alt,220);g.bounce=0;say('Te has pasado la pista. ¡Damos otra vuelta!',3200)}
+  }
+ }
+ g.x+=g.speed*dt*0.9;
+ if(!g.ground||mode=='takeoff')g.fuel-=(0.28+g.thr*0.68)*dt;
+ // torres
+ if(mode=='fly'&&g.cp<3&&g.x>=LEG*(g.cp+1)){g.cp++;const n=g.cp;const tr=$('track').children[n-1];
+  ask({title:`Torre de control ${n} de 3`,sub:n==3?'Para autorizar el aterrizaje, responde:':'Responde para recibir combustible:',onDone:()=>{tr.classList.add('ok');say('¡Adelante, capitán!',1600)}});return}
+ if(g.fuel<=0&&!g.ground){g.fuel=0;ask({title:'¡Sin gasolina!',sub:'El avión cisterna te llena el depósito si respondes:',emergency:true,onDone:()=>say('¡Depósito lleno!')});return}
+ if(g.fuel<20&&!g.lowFuel){g.lowFuel=1;say('Queda poca gasolina. La próxima torre te ayudará')}
+ if(g.fuel>30)g.lowFuel=0;
+ // objetos
+ for(const o of g.objs){if(o.done)continue;if(o.t=='bird'){o.x-=40*dt;o.alt+=Math.sin(g.t*2+o.ph)*20*dt}
+  const dx=Math.abs(o.x-g.x),da=Math.abs(o.alt-g.alt);
+  if(o.t=='ring'&&dx<35&&da<38){o.done=1;g.earned++;beep([784,1175],.08);burst(o,'#ffc21a');say('¡Aro! +1',900)}
+  else if(o.t=='star'&&dx<45&&da<42){o.done=1;g.earned++;beep([1320],.07,'sine',.08);burst(o,'#fff3a0')}
+  else if(o.t=='bird'&&dx<38&&da<30){o.done=1;g.fuel-=8;g.shake=.5;beep([200,150],.12,'square',.06);say('¡Ay, un pájaro! −gasolina',1500)}
+  else if(o.t=='storm'&&dx<70&&da<45){o.done=1;g.fuel-=12;g.shake=.8;beep([120],.3,'sawtooth',.06);say('¡Tormenta! −gasolina',1500)}}
+ if(g.shake>0)g.shake-=dt;
+ // estela
+ if(!g.ground&&Math.random()<dt*20)g.parts.push({x:g.x-40,alt:g.alt,l:1,c:'rgba(255,255,255,.7)',r:3+Math.random()*3});
+ for(const q of g.parts){q.l-=dt*(q.c?1.2:1.8);q.r+=dt*6}
+ g.parts=g.parts.filter(q=>q.l>0);
+ engine(true,g.thr);
+ hud();
+}
+function burst(o,c){for(let i=0;i<10;i++)g.parts.push({x:o.x+R(-20,20),alt:o.alt+R(-20,20),l:1,c,r:2+Math.random()*4,spark:1})}
+function hud(){
+ $('fuel').style.width=clamp(g.fuel,0,100)+'%';$('fuel').style.background=g.fuel<25?'#e23b2e':g.fuel<50?'#ffc21a':'#22a447';
+ $('stars').textContent='★ '+(S.stars+g.earned);
+ $('inst').textContent=`${Math.round(g.speed)} km/h · ${Math.round(g.alt)} m`;
+ $('thrI').style.height=Math.round(g.thr*100)+'%';
+ const tp=$('tP');if(tp)tp.style.left=clamp(g.x/L*100,0,100)+'%';
+ const h=$('help');
+ if(mode=='landing'&&g.x>L-4500&&!g.ground){h.classList.remove('hide');const slow=g.speed<=g.p.vland+5,low=g.alt<120,soft=g.vs>-16;
+  h.innerHTML=`<span class="${slow?'ok':'no'}">Velocidad ${slow?'bien':'¡quita gas!'}</span><span class="${low?'ok':'no'}">${g.x<L?'Pista delante':'Encima de la pista'}</span><span class="${soft?'ok':'no'}">Bajada ${soft?'suave':'¡muy rápida!'}</span>`}
+ else if(mode=='takeoff'){h.classList.remove('hide');h.innerHTML=`<span class="${g.speed>=g.p.vr?'ok':'no'}">${g.speed>=g.p.vr?'¡Ahora: Subir!':'Más gas hasta '+g.p.vr+' km/h'}</span>`}
+ else h.classList.add('hide');
+}
+
+function finish(){
+ mode='done';engine(false,0);hide('help');
+ const m=g.m;S.stars+=g.earned;if(g.mi>=S.done)S.done=Math.min(MISSIONS.length,g.mi+1);save();
+ $('eTitle').textContent=`¡Has llegado a ${m.to}!`;
+ const n=g.qRight>=3?3:g.qRight>=2?2:1;$('eStars').textContent='★'.repeat(n)+'☆'.repeat(3-n);
+ $('eInfo').textContent=`Has volado ${m.km} km, acertado ${Math.min(4,g.qRight)} de 4 preguntas y ganado ${g.earned} estrellas.`;
+ $('eFact').textContent=m.fact;
+ const next=g.mi+1<MISSIONS.length;$('eNext').textContent=next?`Volar a ${MISSIONS[g.mi+1].to}`:'Volver a empezar la vuelta';
+ const nw=PLANES.find(p=>p.cost&&!S.planes.includes(p.id)&&p.cost<=S.stars);if(nw)$('eInfo').textContent+=` ¡Ya puedes conseguir el ${nw.name} en el hangar!`;
+ show('end');
+}
+$('eNext').addEventListener('click',()=>{hide('end');startMission((g.mi+1)%MISSIONS.length)});
+$('eMap').addEventListener('click',toMenu);
+
+/* ---------- dibujo ---------- */
+function drawPlane(c,x,y,ang,p,t,thr,gear,k=1){
+ c.save();c.translate(x,y);c.rotate(ang);const s=(p.big?1.3:1)*k;c.scale(s,s);
+ // estabilizador y cola
+ c.fillStyle=p.stripe;c.beginPath();c.moveTo(-30,-4);c.lineTo(-44,-24);c.lineTo(-35,-24);c.lineTo(-20,-4);c.fill();
+ c.fillStyle=p.wing;c.beginPath();c.ellipse(-34,0,12,3.5,0,0,7);c.fill();
+ // fuselaje
+ c.fillStyle=p.body;c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1.2;c.beginPath();
+ c.moveTo(-42,-3);c.quadraticCurveTo(-20,-11,14,-10);c.quadraticCurveTo(36,-9,38,0);c.quadraticCurveTo(36,9,14,9);c.quadraticCurveTo(-20,8,-42,2);c.closePath();c.fill();c.stroke();
+ c.fillStyle=p.stripe;c.fillRect(-36,-1,64,4);
+ if(p.big){c.fillStyle='#2b4f73';for(let i=-24;i<16;i+=7){c.beginPath();c.arc(i,-4,1.8,0,7);c.fill()}}
+ // cabina y piloto
+ c.fillStyle='#bfe8ff';c.beginPath();c.moveTo(6,-10);c.quadraticCurveTo(20,-20,30,-7);c.lineTo(8,-7);c.fill();
+ if(!p.big){c.fillStyle='#7a4a2c';c.beginPath();c.arc(16,-12,4.2,0,7);c.fill();c.fillStyle='#3b6fb0';c.beginPath();c.arc(16,-13.5,4.4,Math.PI,0);c.fill();c.fillStyle='#ffd23f';c.fillRect(17,-14.5,4,2)}
+ // ala
+ c.fillStyle=p.wing;c.beginPath();c.moveTo(-8,2);c.lineTo(14,2);c.lineTo(4,12);c.lineTo(-14,12);c.closePath();c.fill();
+ if(p.float){c.strokeStyle='#555';c.lineWidth=1.5;c.beginPath();c.moveTo(-4,9);c.lineTo(-8,18);c.moveTo(10,9);c.lineTo(8,18);c.stroke();c.fillStyle='#e8e8e8';c.beginPath();c.ellipse(0,20,22,3.6,0,0,7);c.fill()}
+ else if(gear){c.strokeStyle='#333';c.lineWidth=2;c.beginPath();c.moveTo(0,9);c.lineTo(-2,15);c.moveTo(24,8);c.lineTo(24,15);c.stroke();c.fillStyle='#222';c.beginPath();c.arc(-2,16,3.4,0,7);c.arc(24,16,3,0,7);c.fill()}
+ // motor
+ if(p.prop){c.fillStyle='#444';c.beginPath();c.arc(38,0,3,0,7);c.fill();const h=thr>0.02?18*Math.abs(Math.sin(t*45)):16;c.fillStyle=thr>0.02?'rgba(60,60,60,.45)':'#333';c.fillRect(38,-h,2.4,h*2)}
+ else{c.fillStyle='#5b6878';c.beginPath();c.ellipse(-2,10,12,4,0,0,7);c.fill();if(thr>0.3){c.fillStyle='rgba(255,150,40,.85)';c.beginPath();c.moveTo(-14,8);c.lineTo(-14-thr*18-Math.random()*5,10);c.lineTo(-14,12);c.fill()}}
+ c.restore();
+}
+function cloud(x,y,s,col){cx.fillStyle=col;cx.beginPath();cx.arc(x,y,22*s,0,7);cx.arc(x+24*s,y-10*s,26*s,0,7);cx.arc(x+52*s,y,20*s,0,7);cx.arc(x+26*s,y+6*s,22*s,0,7);cx.fill()}
+function star5(x,y,r,rot){cx.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,rr=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
+
+let demo={x:0,t:0};
+function render(){
+ const P=g||{x:demo.x,alt:260+Math.sin(demo.t*.7)*60,vs:Math.cos(demo.t*.7)*40,sky:SKY.day,m:MISSIONS[0],p:plane(),t:demo.t,thr:.7,objs:[],parts:[],clouds:demo.clouds||(demo.clouds=decor()),ground:false,shake:0,speed:200,mi:0};
+ const sk=P.sky,gy=H*0.8,sc=(gy-110)/600,PX=W*0.28,ppu=clamp(W/1000,.45,1);
+ const sx=wx=>PX+(wx-P.x)*ppu, ay=a=>gy-16-a*sc;
+ cx.save();if(P.shake>0)cx.translate((Math.random()-.5)*10*P.shake,(Math.random()-.5)*10*P.shake);
+ // cielo
+ const gr=cx.createLinearGradient(0,0,0,gy);gr.addColorStop(0,sk.top);gr.addColorStop(1,sk.bot);cx.fillStyle=gr;cx.fillRect(-20,-20,W+40,gy+40);
+ if(P.m.time=='night'){cx.fillStyle='#fff';for(let i=0;i<70;i++){const xx=(hash(i)*W*1.5-P.x*0.01)%(W*1.5);cx.globalAlpha=.4+hash(i+9)*.6;cx.fillRect((xx+W*1.5)%(W*1.5),hash(i+3)*gy*.7,2,2)}cx.globalAlpha=1;cx.fillStyle=sk.sun;cx.beginPath();cx.arc(W*.8,gy*.2,26,0,7);cx.fill();cx.fillStyle=sk.top;cx.beginPath();cx.arc(W*.8+10,gy*.2-6,22,0,7);cx.fill()}
+ else if(P.m.time!='cloudy'){cx.fillStyle=sk.sun;cx.globalAlpha=.35;cx.beginPath();cx.arc(W*.8,gy*(P.m.time=='day'?.2:.62),70,0,7);cx.fill();cx.globalAlpha=1;cx.beginPath();cx.arc(W*.8,gy*(P.m.time=='day'?.2:.62),40,0,7);cx.fill()}
+ // montañas lejanas
+ cx.fillStyle=sk.far;cx.beginPath();cx.moveTo(0,gy);for(let s=0;s<=W+20;s+=20){const w=(s+P.x*ppu*.06)/180;cx.lineTo(s,gy-50-(P.m.mount?90:40)*(.5+.5*Math.sin(w))*(.6+.4*Math.sin(w*.37+1)))}cx.lineTo(W,gy);cx.fill();
+ cx.fillStyle=sk.hill;cx.globalAlpha=.85;cx.beginPath();cx.moveTo(0,gy);for(let s=0;s<=W+20;s+=16){const w=(s+P.x*ppu*.2)/120;cx.lineTo(s,gy-14-26*(.5+.5*Math.sin(w*1.3))*(.5+.5*Math.sin(w*.5)))}cx.lineTo(W,gy);cx.fill();cx.globalAlpha=1;
+ // nubes decorativas
+ for(const c of P.clouds){const xx=((c.x*W*1.6-P.x*ppu*c.p)%(W*1.6)+W*1.6)%(W*1.6)-W*.3;cx.globalAlpha=.85;cloud(xx,40+c.y*gy*.8,c.s,sk.cloud)}cx.globalAlpha=1;
+ // suelo
+ const terr=wx=>{const f=wx/L;let t='land';for(const [a,ty] of P.m.terrain)if(f>=a)t=ty;return t};
+ const st=6;for(let s=0;s<W;s+=st){const wx=P.x+(s-PX)/ppu,t=terr(wx);cx.fillStyle=t=='sea'?sk.sea:sk.land;cx.fillRect(s,gy,st+1,H-gy);cx.fillStyle=t=='sea'?sk.sea2:sk.land2;cx.fillRect(s,gy,st+1,6)}
+ cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;for(let i=0;i<18;i++){const yy=gy+16+hash(i)*(H-gy-20),xx=((hash(i+5)*W*1.3-P.x*ppu)%(W*1.3)+W*1.3)%(W*1.3);if(terr(P.x+(xx-PX)/ppu)=='sea'){cx.beginPath();cx.moveTo(xx,yy);cx.quadraticCurveTo(xx+8,yy-4,xx+16,yy);cx.stroke()}}
+ // árboles y edificios
+ const w0=P.x-PX/ppu-200,w1=P.x+(W-PX)/ppu+200;
+ for(let i=Math.floor(w0/150);i<w1/150;i++){const wx=i*150,h=hash(i);if(terr(wx)!='land')continue;const x=sx(wx);
+  const city=(wx>-2600&&wx<-350)||(wx>L+RWY+150&&wx<L+RWY+2800);
+  if(city){const bh=40+hash(i+7)*110,bw=26+hash(i+2)*22;cx.fillStyle=['#e7d3b5','#cfd8e3','#f2b880','#b9c7d6','#e9e2d0'][i%5];if(P.m.time=='night')cx.fillStyle='#2c3657';cx.fillRect(x,gy-bh,bw,bh);cx.fillStyle=P.m.time=='night'?'#ffd96a':'rgba(40,70,110,.45)';for(let yy=gy-bh+8;yy<gy-8;yy+=12)for(let xx=x+5;xx<x+bw-6;xx+=9)if(hash(xx*3+yy)>.35)cx.fillRect(xx,yy,4,6)}
+  else if((wx<-100||wx>RWY+100)&&(wx<L-200||wx>L+RWY+150)&&h<.45){const th=18+hash(i+1)*16;cx.fillStyle='#6b4a2b';cx.fillRect(x-2,gy-th*.4,4,th*.4+2);cx.fillStyle=P.m.time=='night'?'#1d3a2c':'#3f8a3a';cx.beginPath();cx.arc(x,gy-th*.6,th*.45,0,7);cx.fill()}}
+ // pistas
+ for(const [a,b] of [[-300,RWY],[L,L+RWY]]){const x0=sx(a),x1=sx(b);if(x1<0||x0>W)continue;cx.fillStyle='#4a4f57';cx.fillRect(x0,gy-2,x1-x0,16);cx.fillStyle='#fff';for(let k=a+100;k<b;k+=260){const xx=sx(k);cx.fillRect(xx,gy+5,60*ppu,3)}cx.fillStyle='#ffc21a';cx.fillRect(x0,gy-2,6,16);
+  const tx=sx(a+300);cx.fillStyle='#d6dde6';cx.fillRect(tx-6,gy-90,12,90);cx.fillStyle='#1d5fa8';cx.beginPath();cx.moveTo(tx-22,gy-112);cx.lineTo(tx+22,gy-112);cx.lineTo(tx+15,gy-88);cx.lineTo(tx-15,gy-88);cx.fill();cx.fillStyle='#bfe8ff';cx.fillRect(tx-16,gy-108,32,10)}
+ // antenas de control
+ if(g)for(let k=1;k<=3;k++){const x=sx(LEG*k);if(x<-40||x>W+40)continue;const done=g.cp>=k;cx.strokeStyle='#e63b2e';cx.lineWidth=5;cx.beginPath();cx.moveTo(x,gy);cx.lineTo(x,gy-150);cx.stroke();cx.strokeStyle='#fff';for(let yy=gy-20;yy>gy-150;yy-=30){cx.beginPath();cx.moveTo(x,yy);cx.lineTo(x,yy-12);cx.stroke()}cx.fillStyle=done?'#22a447':(Math.sin(P.t*6)>0?'#ffc21a':'#e63b2e');cx.beginPath();cx.arc(x,gy-156,8,0,7);cx.fill();if(!done){cx.strokeStyle='rgba(255,194,26,.6)';cx.lineWidth=3;for(let r=1;r<=2;r++){cx.beginPath();cx.arc(x,gy-156,8+r*10+(P.t*20%10),-0.9,0.9);cx.stroke();cx.beginPath();cx.arc(x,gy-156,8+r*10+(P.t*20%10),Math.PI-0.9,Math.PI+0.9);cx.stroke()}}}
+ // objetos (parte trasera)
+ const vis=o=>{const x=sx(o.x);return x>-80&&x<W+80};
+ for(const o of P.objs){if(!vis(o))continue;const x=sx(o.x),y=ay(o.alt);
+  if(o.t=='ring'){cx.strokeStyle=o.done?'#22a447':'#c98a00';cx.lineWidth=7;cx.beginPath();cx.ellipse(x,y,13,42,0,Math.PI/2,Math.PI*1.5);cx.stroke()}
+  else if(o.t=='storm'&&!o.done){cloud(x-40,y,1.25,'#4c5566');cx.fillStyle='#ffd23f';cx.beginPath();cx.moveTo(x,y+18);cx.lineTo(x-10,y+40);cx.lineTo(x-2,y+40);cx.lineTo(x-8,y+58);cx.lineTo(x+10,y+34);cx.lineTo(x+2,y+34);cx.lineTo(x+8,y+18);cx.fill()}}
+ // estela
+ for(const q of P.parts){const x=sx(q.x),y=ay(q.alt);cx.globalAlpha=Math.max(0,q.l)*(q.spark?1:.6);cx.fillStyle=q.c;if(q.spark){cx.save();star5(x+(1-q.l)*30*(hash(q.x)-.5)*4,y-(1-q.l)*30,q.r,q.l*4);cx.restore()}else{cx.beginPath();cx.arc(x,y+2,q.r,0,7);cx.fill()}}cx.globalAlpha=1;
+ // avión
+ const ang=clamp(-P.vs/110,-.45,.45);
+ const ps=clamp(W/760,1,1.55);drawPlane(cx,PX,ay(P.alt)-(ps-1)*16,P.ground?0:ang,P.p,P.t,P.thr,P.ground||(g&&(P.alt<80&&(mode=='landing'||mode=='takeoff'||mode=='landed'))),ps);
+ // objetos (parte delantera)
+ for(const o of P.objs){if(!vis(o)||(o.done&&o.t!='ring'))continue;const x=sx(o.x),y=ay(o.alt);
+  if(o.t=='ring'){cx.strokeStyle=o.done?'#4fd27a':'#ffc21a';cx.lineWidth=7;cx.beginPath();cx.ellipse(x,y,13,42,0,-Math.PI/2,Math.PI/2);cx.stroke()}
+  else if(o.t=='star'){cx.fillStyle='#ffd23f';cx.strokeStyle='#c98a00';cx.lineWidth=2;star5(x,y,13,P.t*2);cx.stroke()}
+  else if(o.t=='bird'){const f=Math.sin(P.t*12+o.ph)*7;cx.strokeStyle='#26303d';cx.lineWidth=3;cx.lineCap='round';for(const [dx,dy] of [[0,0],[-22,-12],[-22,12]]){cx.beginPath();cx.moveTo(x+dx-11,y+dy-f);cx.quadraticCurveTo(x+dx-4,y+dy-2,x+dx,y+dy+2);cx.quadraticCurveTo(x+dx+4,y+dy-2,x+dx+11,y+dy-f);cx.stroke()}}}
+ if(g&&mode=='landing'){const rx=sx(L);if(rx>W-20){const km=((L-g.x)/1000).toFixed(1).replace('.',',');cx.fillStyle='rgba(10,24,48,.8)';cx.beginPath();cx.roundRect?cx.roundRect(W-150,150,138,40,12):cx.rect(W-150,150,138,40);cx.fill();cx.fillStyle='#fff';cx.font='900 16px Nunito,sans-serif';cx.fillText(`Pista en ${km} km ›`,W-140,176)}}
+ cx.restore();
+}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!g){demo.t+=dt;demo.x+=dt*180}else if(!paused&&!Q)update(dt);
+ render();requestAnimationFrame(loop)}
+
+/* ---------- menús ---------- */
+function toMenu(){mode='menu';g=null;Q=null;hideAll();hide('hud');hide('ctl');hide('help');engine(false,0);buildMenu();show('menu')}
+function buildMenu(){
+ $('mStars').textContent='★ '+S.stars;
+ $('routes').innerHTML=MISSIONS.map((m,i)=>`<button class="route ${i<S.done?'done':''} ${i==Math.min(S.done,MISSIONS.length-1)?'next':''}" data-i="${i}" ${i>S.done?'disabled':''}><small>Vuelo ${i+1} · ${m.km} km</small><b>${m.from} → ${m.to}</b><small>${i<S.done?'Completado':i==S.done?'¡Siguiente!':'Bloqueado'}</small></button>`).join('');
+ $('playNext').textContent=`Volar: ${MISSIONS[Math.min(S.done,MISSIONS.length-1)].from} → ${MISSIONS[Math.min(S.done,MISSIONS.length-1)].to}`;
+}
+$('routes').addEventListener('click',e=>{const b=e.target.closest('.route');if(b&&!b.disabled)startMission(+b.dataset.i)});
+$('playNext').addEventListener('click',()=>startMission(Math.min(S.done,MISSIONS.length-1)));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{readSettings();toMenu()}));
+$('toHow').addEventListener('click',()=>{hide('menu');show('how')});
+$('toHangar').addEventListener('click',()=>{hide('menu');buildHangar();show('hangar')});
+$('toSet').addEventListener('click',()=>{hide('menu');buildSettings();show('settings')});
+function buildHangar(){
+ $('hStars').textContent='★ '+S.stars;
+ $('planes').innerHTML=PLANES.map(p=>{const own=S.planes.includes(p.id);return `<div class="plane ${S.plane==p.id?'sel':''}"><canvas data-p="${p.id}"></canvas><b>${p.name}</b><small>${p.info} · hasta ${p.vmax} km/h</small>${S.plane==p.id?'<span class="chip">Elegido</span>':own?`<button class="sec" data-use="${p.id}">Elegir</button>`:`<button class="${S.stars>=p.cost?'big':'sec'}" data-buy="${p.id}" ${S.stars>=p.cost?'':'disabled'}>Conseguir ★ ${p.cost}</button>`}</div>`}).join('');
+ document.querySelectorAll('#planes canvas').forEach(c=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth||200,h=90;c.width=w*d;c.height=h*d;const k=c.getContext('2d');k.setTransform(d,0,0,d,0,0);drawPlane(k,w/2,h/2,-0.08,PLANES.find(p=>p.id==c.dataset.p),1,0,1)});
+}
+$('planes').addEventListener('click',e=>{const u=e.target.closest('[data-use]'),b=e.target.closest('[data-buy]');
+ if(u){S.plane=u.dataset.use;save();buildHangar()}
+ if(b){const p=PLANES.find(x=>x.id==b.dataset.buy);if(S.stars>=p.cost){S.stars-=p.cost;S.planes.push(p.id);S.plane=p.id;save();audio();beep([523,659,784,1046],.12);buildHangar()}}});
+const DIFFS=[['auto','Automática'],['1','Fácil'],['2','Normal'],['3','Difícil'],['4','Experto']];
+function buildSettings(){$('aMat').checked=S.areas.mat;$('aLen').checked=S.areas.len;$('aCie').checked=S.areas.cie;$('aIng').checked=S.areas.ing;$('oVoice').checked=S.voice;$('oSound').checked=S.sound;
+ $('diff').innerHTML=DIFFS.map(([k,n])=>`<button data-d="${k}" class="${S.diff==k?'on':''}">${n}</button>`).join('');hide('resetAsk')}
+$('diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){S.diff=b.dataset.d;buildSettings()}});
+function readSettings(){if($('settings').classList.contains('hide'))return;S.areas={mat:$('aMat').checked,len:$('aLen').checked,cie:$('aCie').checked,ing:$('aIng').checked};S.voice=$('oVoice').checked;S.sound=$('oSound').checked;save()}
+$('reset').addEventListener('click',()=>show('resetAsk'));
+$('resetNo').addEventListener('click',()=>hide('resetAsk'));
+$('resetYes').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF));save();buildSettings()});
+
+function boot(d){let had=null;try{had=localStorage.getItem(KEY)}catch(e){}if(d&&typeof d.stars=='number'&&!had)S=Object.assign(S,d);buildMenu();requestAnimationFrame(loop)}
+try{hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data)}catch(e){boot()}
+window.__game={startMission,makeQ,get g(){return g},get mode(){return mode},keys,MATH,LEN,CIE,ING,READ};
+}
+</script>
+</body>
+</html>

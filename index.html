@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFC93C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<title>Juegos de Lucía</title>
+<style>
+:root{--sun:#FFC93C;--ink:#3a2a10}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--sun);color:var(--ink);font:17px/1.4 'Baloo 2',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);background:radial-gradient(circle at 92% -4%,#FFE79A 0 120px,transparent 121px),var(--sun)}
+header{max-width:1000px;margin:0 auto 14px;display:flex;align-items:center;gap:12px}
+header img{width:58px;height:58px;border-radius:16px;box-shadow:0 3px 0 #d9a21c}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0;font-weight:800}
+.hint{max-width:1000px;margin:0 auto 14px;background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 #e0aa22;display:none;align-items:center;gap:12px;font-size:16px}
+.hint.on{display:flex}.hint b{color:#E8453C}
+.hint button{margin-left:auto;flex:none}
+button{font:800 18px 'Baloo 2',sans-serif;border:0;border-radius:999px;padding:8px 18px;min-height:44px;background:#E8453C;color:#fff;box-shadow:0 4px 0 #b02e27;cursor:pointer}
+.x{background:#eee;color:#555;box-shadow:0 3px 0 #ccc;padding:4px 12px}
+main{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+a.g{display:flex;flex-direction:column;background:#fff;border-radius:24px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 6px 0 var(--c);border:4px solid var(--c);transition:transform .12s}
+a.g:active{transform:translateY(4px);box-shadow:0 2px 0 var(--c)}
+a.g img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;display:block;background:var(--c)}
+a.g span{padding:8px 12px 10px;display:block}
+a.g strong{display:block;font-size:20px;line-height:1.1}
+a.g small{font-size:14px;color:#7a6a50}
+@media(min-width:700px){main{grid-template-columns:repeat(3,minmax(0,1fr))}a.g strong{font-size:24px}}
+@media(prefers-reduced-motion:reduce){a.g{transition:none}}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><h1>Juegos de Lucía</h1></header>
+<div class="hint" id="ios">Para instalarla, toca <b>Compartir</b> y luego <b>«Añadir a pantalla de inicio»</b>.<button class="x" id="iosx" aria-label="Cerrar">×</button></div>
+<div class="hint" id="and">Instala los juegos en el móvil para jugar sin internet.<button id="inst">Instalar</button></div>
+<main id="list"></main>
+<script src="games.js"></script>
+<script>
+{
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  document.getElementById('list').innerHTML=GAMES.map(g=>
+    '<a class="g" style="--c:'+esc(g.color)+'" href="jugar.html#'+esc(g.slug)+'"><img src="img/'+esc(g.slug)+'.jpg" alt=""><span><strong>'+esc(g.title)+'</strong><small>'+esc(g.sub)+'</small></span></a>').join('');
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let seen=false;try{seen=localStorage.getItem('app-hint-ios')==='1'}catch(e){}
+  if(ios&&!standalone&&!seen)document.getElementById('ios').classList.add('on');
+  document.getElementById('iosx').addEventListener('click',()=>{document.getElementById('ios').classList.remove('on');try{localStorage.setItem('app-hint-ios','1')}catch(e){}});
+  let ev=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;document.getElementById('and').classList.add('on')});
+  document.getElementById('inst').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;document.getElementById('and').classList.remove('on')});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

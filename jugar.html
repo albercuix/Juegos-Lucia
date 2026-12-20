@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFC93C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<title>Juegos de Lucía</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--c,#FFC93C);font-family:'Baloo 2',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav{flex:none;display:flex;align-items:center;gap:10px;padding:5px 10px;color:#fff}
+nav a{display:flex;align-items:center;gap:6px;background:#fff;color:#3a2a10;text-decoration:none;font-weight:800;font-size:17px;border-radius:999px;padding:4px 14px 4px 8px;min-height:40px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+nav a svg{width:26px;height:26px}
+nav b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+iframe{flex:1;width:100%;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<nav><a href="./" aria-label="Volver a los juegos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="#E8453C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h4.5v-5h4v5h4.5V10" fill="#FFC93C" stroke="#3a2a10" stroke-width="1.8" stroke-linejoin="round"/></svg>Juegos</a><b id="t"></b></nav>
+<iframe id="f" title="Juego" allow="autoplay; fullscreen"></iframe>
+<script src="games.js"></script>
+<script>
+{
+  const load=()=>{
+    const g=GAMES.find(x=>x.slug===location.hash.slice(1));
+    if(!g){location.replace('./');return}
+    document.documentElement.style.setProperty('--c',g.color);
+    document.querySelector('meta[name=theme-color]').content=g.color;
+    document.getElementById('t').textContent=g.title;
+    document.title=g.title;
+    document.getElementById('f').src='juegos/'+g.slug+'/index.html';
+  };
+  load();addEventListener('hashchange',load);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

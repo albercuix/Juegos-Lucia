@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sumas con la rana Tula</title>
+<meta name="claude:search" content="Juego infantil en español para practicar sumas y restas hasta 20. Una rana anima mientras el niño elige la respuesta en botones grandes, con frutas y cajas de diez puntos como pista visual y voz que lee la operación. Siete niveles en un camino con estrellas, parecido a un juego educativo de matemáticas para primaria.">
+<style>
+:root{color-scheme:light dark;
+--sky1:light-dark(#7cc8f7,#0f2147);--sky2:light-dark(#d8f1ff,#22386b);
+--grass:light-dark(#79c653,#2f6b34);--grass2:light-dark(#5aa83a,#24552a);
+--card:light-dark(#ffffff,#1a2c52);--ink:light-dark(#1d2a3a,#f3f6ff);--soft:light-dark(#5b6b80,#b9c6e4);
+--sun:light-dark(#ffd23f,#ffd23f);--sunInk:#3a2a00;
+--a:light-dark(#ef4b36,#ff6b55);--b:light-dark(#2a78de,#5ea2ff);
+--ok:#2fae4e;--line:light-dark(#d9e3ef,#2f4775)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:18px/1.4 "Baloo 2",ui-rounded,"Trebuchet MS",system-ui,sans-serif;
+background:linear-gradient(var(--sky1),var(--sky2) 70%);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--b);outline-offset:3px}
+#app{height:100%;display:flex;flex-direction:column;
+padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:10px;max-width:900px;width:100%;margin:0 auto}
+header h1{font-size:clamp(24px,5vw,36px);line-height:1.05;margin:0;flex:1;font-weight:800;color:light-dark(#0d3b66,#fff)}
+.chip{background:var(--card);border-radius:999px;min-height:44px;padding:4px 14px;display:flex;align-items:center;gap:6px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.chip svg{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;max-width:900px;width:100%;margin:0 auto;padding:10px 0 0;min-height:0;position:relative;z-index:2}
+.hide{display:none!important}
+
+/* mapa de niveles */
+#map{flex:1;overflow:auto;padding-bottom:150px}
+#map p{margin:0 0 10px;font-size:20px;font-weight:700}
+#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.lv{background:var(--card);border-radius:22px;padding:12px 14px;display:flex;gap:12px;align-items:center;text-align:left;box-shadow:0 5px 0 var(--line);min-height:84px}
+.lv:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.lv b{display:block;font-size:20px;line-height:1.1}
+.lv small{color:var(--soft);font-size:15px}
+.num{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:800;background:var(--sun);color:var(--sunInk)}
+.lv .stars{margin-top:2px;display:flex;gap:2px}
+.lv .stars svg{width:22px;height:22px}
+
+/* juego */
+#play{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;padding-bottom:12px}
+.bar{height:14px;border-radius:9px;background:rgba(255,255,255,.55);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .3s}
+#card{background:var(--card);border-radius:28px;padding:14px 16px 18px;box-shadow:0 6px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-height:0;justify-content:center}
+#eq{font-size:clamp(54px,16vw,96px);font-weight:800;line-height:1;letter-spacing:2px;display:flex;align-items:center;gap:.25em;flex-wrap:wrap;justify-content:center}
+#eq .qa{color:var(--a)}#eq .qb{color:var(--b)}
+#eq .q{display:inline-grid;place-items:center;min-width:1.2em;height:1.15em;border:5px dashed var(--soft);border-radius:18px;color:var(--soft);font-size:.8em}
+#eq .q.good{border-style:solid;border-color:var(--ok);color:var(--ok)}
+#vis{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;min-height:40px;max-width:100%}
+.grp{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:min(100%,330px)}
+.grp svg{width:clamp(52px,15vw,80px);height:clamp(52px,15vw,80px)}
+.op{font-size:40px;font-weight:800;color:var(--soft)}
+.frames{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.frame{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px;border:3px solid var(--line);border-radius:12px}
+.frame span{width:clamp(30px,10vw,54px);aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);position:relative}
+.frame span.a{background:var(--a);border:0}
+.frame span.b{background:var(--b);border:0}
+.frame span.x{background:var(--a);border:0;opacity:.28}
+.frame span.x::after{content:"";position:absolute;inset:-2px;background:linear-gradient(45deg,transparent 44%,var(--ink) 44% 56%,transparent 56%)}
+.frame span.m{border:3px dashed var(--b)}
+.grp svg.x{opacity:.3}
+.hint{font-size:17px;color:var(--soft);text-align:center}
+.tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tool{background:light-dark(#eef4fb,#253c6b);border-radius:999px;min-height:44px;padding:4px 16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.tool svg{width:22px;height:22px}
+#opts{display:grid;gap:12px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+.opt{background:var(--sun);color:var(--sunInk);border-radius:24px;font-size:clamp(40px,11vw,60px);font-weight:800;min-height:clamp(78px,18vw,104px);box-shadow:0 7px 0 #d9a400;transition:transform .08s}
+.opt:active{transform:translateY(4px);box-shadow:0 3px 0 #d9a400}
+.opt.no{background:light-dark(#e5e9ef,#33466f);color:var(--soft);box-shadow:0 3px 0 rgba(0,0,0,.15);transform:translateY(4px)}
+.opt.yes{background:var(--ok);color:#fff;box-shadow:0 7px 0 #1d7d35}
+
+/* final */
+#end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding-bottom:150px}
+#end h2{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:0}
+#bigstars{display:flex;gap:8px}
+#bigstars svg{width:clamp(64px,18vw,96px);height:clamp(64px,18vw,96px)}
+#end p{margin:0;font-size:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{background:var(--a);color:#fff;border-radius:999px;min-height:56px;padding:6px 26px;font-size:22px;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.btn.alt{background:var(--card);color:var(--ink)}
+
+/* suelo y rana */
+#ground{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:1;pointer-events:none}
+#ground svg{width:100%;height:100%;display:block}
+#tula{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:110px;z-index:3;pointer-events:none}
+#bubble{position:fixed;left:calc(130px + env(safe-area-inset-left));bottom:calc(52px + env(safe-area-inset-bottom));z-index:3;background:var(--card);border-radius:20px;padding:8px 16px;font-size:20px;font-weight:700;max-width:min(60vw,420px);box-shadow:0 4px 0 var(--line)}
+#bubble::before{content:"";position:absolute;left:-12px;bottom:14px;border:8px solid transparent;border-right:14px solid var(--card);border-left:0}
+body.playing #tula{width:82px}
+body.playing #bubble{left:calc(100px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom))}
+body.playing #play{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.jump{animation:jump .6s}
+.sad{animation:sad .6s}
+@keyframes jump{30%{transform:translateY(-36px) rotate(-6deg)}60%{transform:translateY(0)}80%{transform:translateY(-10px)}}
+@keyframes sad{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.12)}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#conf i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:620px){#tula,#bubble{display:none}body.playing #play,#map,#end{padding-bottom:12px}#ground{height:50px}}
+</style>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+</head>
+<body>
+<div id="app">
+<header>
+  <h1 id="title">Sumas con la rana Tula</h1>
+  <button class="chip hide" id="back" aria-label="Volver al mapa"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Mapa</button>
+  <div class="chip" aria-label="Estrellas totales"><svg viewBox="0 0 24 24"><use href="#star"/></svg><span id="total">0</span></div>
+  <button class="chip" id="voice" aria-label="Voz"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</header>
+<main>
+  <section id="map">
+    <p>Elige un nivel y gana estrellas.</p>
+    <div id="levels"></div>
+  </section>
+  <section id="play" class="hide">
+    <div class="bar"><i id="prog"></i></div>
+    <div id="card">
+      <div id="vis"></div>
+      <div id="eq"></div>
+      <div class="tools">
+        <button class="tool" id="say"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/></svg>Escuchar</button>
+        <button class="tool" id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6" fill="var(--sun)"/><rect x="9" y="16" width="6" height="4" rx="1.5" fill="currentColor"/></svg>Pista</button>
+      </div>
+    </div>
+    <div id="opts"></div>
+  </section>
+  <section id="end" class="hide">
+    <h2 id="endT">¡Muy bien!</h2>
+    <div id="bigstars"></div>
+    <p id="endP"></p>
+    <div class="row">
+      <button class="btn" id="again">Otra vez</button>
+      <button class="btn alt" id="next">Siguiente nivel</button>
+      <button class="btn alt" id="tomap">Mapa</button>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="ground"><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 50 Q150 10 320 40 T660 36 T980 30 T1200 40 V120 H0Z" fill="var(--grass2)"/><path d="M0 70 Q200 40 420 64 T820 58 T1200 62 V120 H0Z" fill="var(--grass)"/></svg></div>
+<svg id="tula" viewBox="0 0 120 110" aria-hidden="true">
+  <ellipse cx="60" cy="104" rx="44" ry="6" fill="rgba(0,0,0,.18)"/>
+  <ellipse cx="60" cy="70" rx="48" ry="34" fill="#4cb944"/>
+  <ellipse cx="60" cy="80" rx="32" ry="20" fill="#bdf0a8"/>
+  <circle cx="36" cy="34" r="18" fill="#4cb944"/><circle cx="84" cy="34" r="18" fill="#4cb944"/>
+  <circle cx="36" cy="33" r="12" fill="#fff"/><circle cx="84" cy="33" r="12" fill="#fff"/>
+  <circle cx="38" cy="35" r="6" fill="#1d2a3a"/><circle cx="86" cy="35" r="6" fill="#1d2a3a"/>
+  <circle cx="40" cy="32" r="2" fill="#fff"/><circle cx="88" cy="32" r="2" fill="#fff"/>
+  <circle cx="26" cy="62" r="7" fill="#ff8fa3" opacity=".7"/><circle cx="94" cy="62" r="7" fill="#ff8fa3" opacity=".7"/>
+  <path id="mouth" d="M40 58 Q60 76 80 58" fill="none" stroke="#1d2a3a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M30 20 L36 6 L42 20Z" fill="#ffd23f"/><circle cx="36" cy="6" r="3" fill="#ef4b36"/>
+  <ellipse cx="22" cy="100" rx="14" ry="6" fill="#3a9b33"/><ellipse cx="98" cy="100" rx="14" ry="6" fill="#3a9b33"/>
+</svg>
+<div id="bubble">¡Hola! Soy Tula. ¿Jugamos?</div>
+<div id="conf"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="#ffc400" stroke="#e09a00" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="star0" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="none" stroke="#9fb0c6" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="apple" viewBox="0 0 40 40"><path d="M20 12c-4-3-14-2-14 10 0 9 6 15 10 15 2 0 3-1 4-1s2 1 4 1c4 0 10-6 10-15 0-12-10-13-14-10z" fill="#ef4b36"/><path d="M12 18c0-3 2-5 4-5" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M20 12c0-4 1-7 3-9" stroke="#7a4a1d" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M22 8c4-4 9-3 10-1-3 3-7 3-10 1z" fill="#4cb944"/></symbol>
+    <symbol id="pear" viewBox="0 0 40 40"><path d="M20 8c-3 0-5 3-5 7 0 3-7 6-7 13 0 6 5 9 12 9s12-3 12-9c0-7-7-10-7-13 0-4-2-7-5-7z" fill="#2a78de"/><path d="M13 26c0-3 1-5 3-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M20 8c0-3 1-5 2-6" stroke="#7a4a1d" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LEVELS=[
+ {t:"Sumas hasta 5",d:"Con frutas",k:"add",max:5,fruit:1,vis:1,n:3},
+ {t:"Sumas hasta 10",d:"Con cajas de puntos",k:"add",max:10,vis:1,n:3},
+ {t:"Restas hasta 10",d:"Quita puntos",k:"sub",max:10,vis:1,n:3},
+ {t:"Sumas y restas hasta 10",d:"Mezcladas",k:"mix",max:10,n:4},
+ {t:"¿Cuánto falta?",d:"Completa la suma",k:"miss",max:10,vis:1,n:4},
+ {t:"Sumas hasta 20",d:"Números más grandes",k:"add",max:20,n:4},
+ {t:"Restas hasta 20",d:"Para expertas",k:"sub",max:20,n:4}
+];
+const ROUND=10;
+const PRAISE=["¡Muy bien!","¡Genial!","¡Fantástico!","¡Eres una crack!","¡Así se hace!","¡Perfecto!","¡Qué lista!"];
+const OOPS=["¡Casi! Prueba otra vez.","¡Uy! Mira la pista.","Cuenta despacito y otra vez."];
+let S={screen:"map",lv:0,i:0,first:0,q:null,wrong:[],help:false,done:false,best:[],voice:true};
+try{const s=JSON.parse(localStorage.getItem("tula-sumas")||"{}");if(Array.isArray(s.best))S.best=s.best;if(typeof s.voice=="boolean")S.voice=s.voice}catch(e){}
+const save=()=>{try{localStorage.setItem("tula-sumas",JSON.stringify({best:S.best,voice:S.voice}))}catch(e){}};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+
+function makeQ(L){
+  let k=L.k=="mix"?pick(["add","sub"]):L.k,a,b,ans,last=S.q;
+  for(let t=0;t<30;t++){
+    if(k=="add"){
+      if(L.max>10){ans=rnd(11,20);a=rnd(ans-10,10);b=ans-a}
+      else{ans=rnd(2,L.max);a=rnd(1,ans-1);b=ans-a}
+    }else if(k=="sub"){
+      if(L.max>10){a=rnd(11,20);b=rnd(2,10);ans=a-b}
+      else{a=rnd(2,L.max);b=rnd(1,a);ans=a-b}
+    }else{const c=rnd(3,L.max);a=rnd(1,c-1);ans=c-a;b=c}
+    if(!last||last.a!=a||last.b!=b)break;
+  }
+  const n=L.n,set=new Set([ans]);
+  const pool=[ans-1,ans+1,ans-2,ans+2,ans+3,ans-3,ans+10,ans-10].filter(x=>x>=0&&x<=20);
+  while(set.size<n){set.add(pool.length?pool.splice(rnd(0,Math.min(3,pool.length-1)),1)[0]:rnd(0,20))}
+  const opts=[...set].sort(()=>Math.random()-.5);
+  return {k,a,b,ans,opts};
+}
+
+function sayText(q){
+  if(q.k=="add")return `¿Cuánto es ${q.a} más ${q.b}?`;
+  if(q.k=="sub")return `¿Cuánto es ${q.a} menos ${q.b}?`;
+  return `¿Cuánto le falta al ${q.a} para llegar a ${q.b}?`;
+}
+let esVoice=null;
+function loadVoice(){try{const v=speechSynthesis.getVoices();esVoice=v.find(x=>/^es[-_]ES/i.test(x.lang))||v.find(x=>/^es/i.test(x.lang))||null}catch(e){}}
+try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
+function speak(t,force){
+  if(!S.voice&&!force)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/¡|¿/g,""));u.lang="es-ES";if(esVoice)u.voice=esVoice;u.rate=.9;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}
+}
+let ac=null;
+function tone(ok){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const notes=ok?[523,659,784]:[330,262];
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;const t=ac.currentTime+i*.11;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)})}catch(e){}
+}
+function tula(msg,mood){
+  $("bubble").textContent=msg;
+  const f=$("tula");f.classList.remove("jump","sad");void f.getBoundingClientRect();if(mood)f.classList.add(mood);
+  $("mouth").setAttribute("d",mood=="sad"?"M44 66 Q60 56 76 66":"M40 58 Q60 76 80 58");
+}
+const starsHTML=(n,cls)=>[0,1,2].map(i=>`<svg viewBox="0 0 24 24"><use href="#${i<n?"star":"star0"}"/></svg>`).join("");
+
+function renderMap(){
+  $("levels").innerHTML=LEVELS.map((L,i)=>`<button class="lv" data-i="${i}"><span class="num">${i+1}</span><span><b>${L.t}</b><small>${L.d}</small><span class="stars">${starsHTML(S.best[i]||0)}</span></span></button>`).join("");
+  $("total").textContent=S.best.reduce((s,x)=>s+(x||0),0);
+}
+function fruitGrp(n,sym,cross){return `<div class="grp">${Array.from({length:n},(_,i)=>`<svg viewBox="0 0 40 40" class="${i>=n-cross?"x":""}"><use href="#${sym}"/></svg>`).join("")}</div>`}
+function frames(cells){
+  const out=[];for(let i=0;i<cells.length;i+=10){const c=cells.slice(i,i+10);while(c.length<10)c.push("");out.push(`<div class="frame">${c.map(x=>`<span class="${x}"></span>`).join("")}</div>`)}
+  return `<div class="frames">${out.join("")}</div>`;
+}
+function renderVis(){
+  const L=LEVELS[S.lv],q=S.q,show=L.vis||S.help||S.wrong.length;
+  $("help").classList.toggle("hide",!!show);
+  if(!show){$("vis").innerHTML=`<div class="hint">Si lo necesitas, pulsa Pista.</div>`;return}
+  let h="";
+  if(L.fruit){h=q.k=="add"?fruitGrp(q.a,"apple",0)+`<span class="op">+</span>`+fruitGrp(q.b,"pear",0):fruitGrp(q.a,"apple",q.b)}
+  else if(q.k=="add")h=frames([...Array(q.a).fill("a"),...Array(q.b).fill("b")]);
+  else if(q.k=="sub")h=frames([...Array(q.a-q.b).fill("a"),...Array(q.b).fill("x")]);
+  else h=frames([...Array(q.a).fill("a"),...Array(q.b-q.a).fill(S.done?"b":"m")]);
+  const tip=L.fruit?(q.k=="add"?"Cuenta todas las frutas.":"Las tachadas se van. Cuenta las que quedan."):q.k=="add"?"Cuenta todos los puntos.":q.k=="sub"?"Los tachados se van. Cuenta los que quedan.":"Cuenta los huecos azules.";
+  $("vis").innerHTML=h+`<div class="hint" style="flex-basis:100%">${tip}</div>`;
+}
+function renderEq(){
+  const q=S.q,box=`<span class="q ${S.done?"good":""}">${S.done?q.ans:"?"}</span>`;
+  $("eq").innerHTML=q.k=="miss"
+    ?`<span class="qa">${q.a}</span>+${box}=<span>${q.b}</span>`
+    :`<span class="qa">${q.a}</span>${q.k=="add"?"+":"−"}<span class="qb">${q.b}</span>=${box}`;
+}
+function renderOpts(){
+  const q=S.q;$("opts").style.setProperty("--n",q.opts.length);
+  $("opts").innerHTML=q.opts.map(v=>`<button class="opt ${S.wrong.includes(v)?"no":""} ${S.done&&v==q.ans?"yes":""}" data-v="${v}" ${S.wrong.includes(v)||S.done?"disabled":""}>${v}</button>`).join("");
+}
+function renderPlay(){
+  $("prog").style.width=(S.i/ROUND*100)+"%";
+  renderVis();renderEq();renderOpts();
+}
+function show(screen){
+  S.screen=screen;
+  for(const s of["map","play","end"])$(s).classList.toggle("hide",s!=screen);
+  $("back").classList.toggle("hide",screen=="map");
+  document.body.classList.toggle("playing",screen=="play");
+  $("title").textContent=screen=="map"?"Sumas con la rana Tula":`Nivel ${S.lv+1}`;
+  if(screen=="map")renderMap();
+  if(screen=="play")renderPlay();
+}
+function startLevel(i){
+  S.lv=i;S.i=0;S.first=0;S.q=null;newQ();show("play");
+  tula("¡Vamos allá! "+LEVELS[i].t+(LEVELS[i].t.endsWith("?")?"":"."));speak(sayText(S.q));
+}
+function newQ(){S.q=makeQ(LEVELS[S.lv]);S.wrong=[];S.help=false;S.done=false}
+function answer(v){
+  if(S.done)return;const q=S.q;
+  if(v==q.ans){
+    S.done=true;if(!S.wrong.length)S.first++;
+    tone(true);const p=pick(PRAISE);tula(p,"jump");speak(p);renderPlay();$("eq").classList.remove("pop");void $("eq").offsetWidth;$("eq").classList.add("pop");
+    setTimeout(()=>{S.i++;if(S.i>=ROUND)finish();else{newQ();renderPlay();speak(sayText(S.q))}},1300);
+  }else{
+    S.wrong.push(v);tone(false);const o=pick(OOPS);tula(o,"sad");speak(o);renderPlay();
+  }
+}
+function finish(){
+  const st=S.first>=9?3:S.first>=7?2:1;
+  if(st>(S.best[S.lv]||0)){S.best[S.lv]=st;save()}
+  $("bigstars").innerHTML=starsHTML(st);
+  $("endT").textContent=st==3?"¡Increíble!":st==2?"¡Muy bien!":"¡Buen trabajo!";
+  $("endP").textContent=`Acertaste ${S.first} de ${ROUND} a la primera.`;
+  $("next").classList.toggle("hide",S.lv>=LEVELS.length-1);
+  show("end");tula(st==3?"¡Tres estrellas! ¡Eres una campeona!":"¡Sigue practicando y ganarás más estrellas!","jump");
+  speak($("endT").textContent+" "+$("endP").textContent);tone(true);confetti();
+}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cols=["#ef4b36","#2a78de","#ffd23f","#4cb944","#ff8fa3"];
+  $("conf").innerHTML=Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;background:${pick(cols)};animation-delay:${Math.random()*.8}s"></i>`).join("");
+  setTimeout(()=>$("conf").innerHTML="",3500);
+}
+function setVoice(){$("waves").style.opacity=S.voice?1:.2;$("voice").setAttribute("aria-label",S.voice?"Voz activada":"Voz apagada")}
+
+$("levels").addEventListener("click",e=>{const b=e.target.closest(".lv");if(b)startLevel(+b.dataset.i)});
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)answer(+b.dataset.v)});
+$("help").addEventListener("click",()=>{S.help=true;renderVis();tula("Mira los dibujos y cuenta.")});
+$("say").addEventListener("click",()=>speak(sayText(S.q),true));
+$("voice").addEventListener("click",()=>{S.voice=!S.voice;save();setVoice();if(!S.voice){try{speechSynthesis.cancel()}catch(e){}}else speak("Voz activada")});
+$("back").addEventListener("click",()=>{show("map");tula("¿Qué nivel quieres ahora?")});
+$("tomap").addEventListener("click",()=>{show("map");tula("¿Qué nivel quieres ahora?")});
+$("again").addEventListener("click",()=>startLevel(S.lv));
+$("next").addEventListener("click",()=>startLevel(Math.min(S.lv+1,LEVELS.length-1)));
+
+const boot=d=>{
+  if(d&&d.screen&&d.q){Object.assign(S,d,{best:S.best,voice:S.voice});}
+  setVoice();show(S.screen);
+};
+const h=window.claude?.hot;
+h?.snapshot?.(()=>({screen:S.screen,lv:S.lv,i:S.i,first:S.first,q:S.q,wrong:S.wrong,help:S.help,done:false}));
+h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>
