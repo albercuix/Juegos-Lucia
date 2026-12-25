@@ -8,6 +8,7 @@ GAMES=[ # slug, title, subtitle, color
  ('gatitos','Mis gatitos','Cuida a Misi','#F28C28'),
  ('entretenimiento','La isla de los juegos','Burbujas, fruta y monstruos','#2FA7D8'),
  ('aviones','Capitán Emiliano','Simulador de vuelo','#3B5BDB'),
+ ('colorear','Colorea por números','Pinta dibujos con números','#12A79D'),
 ]
 extra=json.load(open('extra-games.json')) if os.path.exists('extra-games.json') else []
 GAMES+= [tuple(g) for g in extra]
